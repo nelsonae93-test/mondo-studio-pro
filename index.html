@@ -7,11 +7,18 @@
 <form id="gate" hidden>
 <img src="monogram.svg" width="68" alt="">
 <h1>Mondo Studio</h1>
-<p>Sign in to access your apps.</p>
-<label for="studio-key">Studio key</label>
-<input id="studio-key" name="key" type="password" autocomplete="current-password" required placeholder="Enter your studio key">
+<p id="prompt">Enter your four-digit PIN</p>
+<div id="digits">
+<input id="pin-entry" type="password" aria-label="Studio PIN" inputmode="numeric" autocomplete="off" maxlength="4" required>
+<div aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+</div>
+<div id="admin" hidden>
+<label for="studio-key">Super admin key</label>
+<input id="studio-key" name="key" type="password" autocomplete="current-password" disabled required placeholder="Enter your studio key">
 <button>Sign in →</button>
-<div id="feedback" role="alert"></div>
+</div>
+<div id="feedback" role="status"></div>
+<button type="button" id="switch">Super admin sign-in</button>
 </form>
 <main hidden>
 <button id="logout">Sign out</button>

@@ -16,19 +16,56 @@ async function enter(action,key){
   if(!response.ok)throw Error(data.error)
   gate.reset()
   launch(data.apps)
+  if(data.role==='admin')document.querySelector('main p').textContent='Super admin · Choose an app to get started.'
   home.hidden=false
   document.querySelector('dialog').removeAttribute('hidden')
   setTimeout(()=>location.reload(),Math.max(0,data.remaining))
  }catch(e){message.textContent=e.message}
  finally{gate.hidden=!home.hidden}
 }
+const pin=document.querySelector('#pin-entry')
+const admin=document.querySelector('#admin')
+const change=document.querySelector('#switch')
+const key=gate.elements.key
+const dots=[...document.querySelectorAll('#digits b')]
+function paint(){
+ dots.forEach((dot,i)=>{
+  dot.textContent=i<pin.value.length?'•':''
+  dot.classList.toggle('current',i===pin.value.length)
+ })
+}
+change.onclick=()=>{
+ admin.hidden=!admin.hidden
+ document.querySelector('#digits').hidden=!admin.hidden
+ key.disabled=admin.hidden
+ pin.disabled=!admin.hidden
+ gate.reset()
+ paint()
+ message.textContent=''
+ document.querySelector('#prompt').textContent=admin.hidden?'Enter your four-digit PIN':'Sign in with your studio key'
+ change.textContent=admin.hidden?'Super admin sign-in':'Use PIN instead'
+ if(admin.hidden)pin.focus()
+ else key.focus()
+}
+pin.oninput=()=>{
+ pin.value=pin.value.replace(/[^0-9]/g,'')
+ paint()
+ if(pin.value.length===4)gate.requestSubmit()
+}
 gate.onsubmit=async event=>{
  event.preventDefault()
- gate.querySelector('button').disabled=true
- await enter('login',gate.elements.key.value.trim())
- gate.querySelector('button').disabled=false
+ const member=admin.hidden
+ if(change.disabled||(member&&pin.value.length!==4))return
+ const field=member?pin:key
+ change.disabled=field.readOnly=admin.querySelector('button').disabled=true
+ message.textContent='Signing in…'
+ await enter(member?'pin':'login',field.value.trim())
+ change.disabled=field.readOnly=admin.querySelector('button').disabled=false
+ field.value=''
+ paint()
+ if(!gate.hidden)field.focus()
 }
-enter('session')
+enter('session').then(()=>{if(!gate.hidden)pin.focus()})
 function launch(apps){
 const grid = document.querySelector('#grid')
 const search = document.querySelector('input[type=search]')

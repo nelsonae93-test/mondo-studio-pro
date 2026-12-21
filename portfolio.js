@@ -84,7 +84,7 @@ $('#lock').onclick=()=>location.reload()
 const tomorrow=new Date(Date.now()+86400000)
 $('#expiry').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16)
 function update(){
- $('#count').textContent=selected.size+' of '+library.files.length+' PDFs selected'
+ $('#count').textContent=!library.files.length?'No PDFs in the library yet.':selected.size+' of '+library.files.length+' PDFs selected'
  $('#create button').disabled=!selected.size
  $('#all').textContent=selected.size&&selected.size===library.files.length?'Clear selection':'Select all'
  $('#all').disabled=!library.files.length
@@ -103,13 +103,22 @@ function row(parent,label,note,action,fn){
  button.onclick=run(async()=>{
   if(confirm(action+' “'+label+'”?'))await fn()
  })
- box.append(text,button)
+ box.append(text)
+ if(library.role==='admin')box.append(button)
  $(parent).append(box)
  return text
 }
 function render(data){
  library=data
+ $('#create').hidden=data.role!=='admin'
+ $('#all').hidden=data.role!=='admin'
+ $('.layout').style.display=data.role==='admin'?'':'block'
+ $('#owner h1').textContent=data.role==='admin'?'Portfolio library':'Portfolio library · Read only'
+ $('#drop').hidden=data.role!=='admin'
+ $('#pages').parentElement.hidden=data.role!=='admin'
+ if(!data.files.length&&data.role!=='admin')$('#count').textContent='No PDFs available.'
  $('#files').replaceChildren()
+ if(!data.files.length)$('#files').textContent='No PDFs in the library yet.'
  $('#pages').textContent=data.pages.length?'':'No active pages yet.'
  for(const f of data.files){
   const text=row('#files',f.name,(f.size/1048576).toFixed(2)+' MB','Delete',async()=>{
@@ -121,7 +130,7 @@ function render(data){
   input.type='checkbox'
   input.checked=selected.has(f.id)
   input.onchange=()=>{input.checked?selected.add(f.id):selected.delete(f.id);update()}
-  text.prepend(input)
+  if(data.role==='admin')text.prepend(input)
  }
  for(const p of data.pages)row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
  update()

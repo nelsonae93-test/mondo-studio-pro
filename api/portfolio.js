@@ -60,6 +60,7 @@ export default async function handler(req,res){
   const token=req.headers.authorization?.slice(7)||''
   const {action}=req.query
   const owner=!['unlock','read'].includes(action)
+  let role='guest'
   if(owner){
    check(req.headers['x-studio']==='1','Studio sign-in required.',401)
    const cookie=(value,age)=>res.setHeader('Set-Cookie',
@@ -68,16 +69,36 @@ export default async function handler(req,res){
     cookie('',0)
     return res.json({ok:true})
    }
-   if(action==='login'){
-    check(typeof req.body?.key==='string'&&same(req.body.key,secret),'Incorrect studio key.')
+   const pin=process.env.STUDIO_PIN
+   const signature=(level,expiry)=>sign(['studio',level,expiry,level==='member'?pin:null])
+   if(action==='login'||action==='pin'){
+    role=action==='login'?'admin':'member'
+    if(role==='admin'){
+     check(typeof req.body?.key==='string'&&same(req.body.key,secret),'Incorrect studio key.')
+    }else{
+     check(pin&&/^\d{4}$/.test(pin),'PIN unavailable.',503)
+     check(typeof req.body?.key==='string'&&/^\d{4}$/.test(req.body.key),'Enter four digits.')
+     const path='studio/sign-in.json'
+     const previous=await load(path)
+     const now=Date.now()
+     const recent=previous?(await new Response(previous.stream).json()).filter(time=>time>now-900000):[]
+     check(recent.length<10,'Too many attempts. Try again in 15 minutes.',429)
+     if(!same(req.body.key,pin)){
+      await put(path,JSON.stringify([...recent,now]),{...options,
+       ...(previous?{allowOverwrite:true,ifMatch:previous.blob.etag}:{})})
+      check(false,'Incorrect PIN. Try again.')
+     }
+    }
     const age=8*3600
     const expiry=String(Date.now()+age*1000)
-    cookie(expiry+'.'+sign(['studio',expiry]),age)
-    return res.json({apps,remaining:age*1000})
+    cookie([role,expiry,signature(role,expiry)].join('.'),age)
+    return res.json({apps,role,remaining:age*1000})
    }
-   const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=([0-9]+)\.([a-f0-9]+)/)
-   check(session&&Number(session[1])>Date.now()&&same(session[2],sign(['studio',session[1]])),'Sign in to Mondo Studio.',401)
-   if(action==='session')return res.json({apps,remaining:Number(session[1])-Date.now()})
+   const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=(admin|member)\.([0-9]+)\.([a-f0-9]+)/)
+   check(session&&Number(session[2])>Date.now()&&same(session[3],signature(session[1],session[2])),'Sign in to Mondo Studio.',401)
+   role=session[1]
+   if(action==='session')return res.json({apps,role,remaining:Number(session[2])-Date.now()})
+   check(role==='admin'||action==='library','Super admin access required.')
   }
   const input=req.body
   const data=action==='upload'?{}:typeof input==='string'?JSON.parse(input):input
@@ -88,7 +109,7 @@ export default async function handler(req,res){
   const file=id=>files.find(f=>f.id===id)
   const save=()=>put(index,JSON.stringify(state),{...options,contentType:'application/json',
    ...(source?{allowOverwrite:true,ifMatch:source.blob.etag}:{})})
-  const library=()=>res.json({files,pages:state.pages.map(({id,title,expires})=>({id,title,expires}))})
+  const library=()=>res.json({role,files,pages:role!=='admin'?[]:state.pages.map(({id,title,expires})=>({id,title,expires}))})
   if(action==='library')return library()
   if(action==='upload'){
    const {id,name}=req.query
@@ -103,7 +124,7 @@ export default async function handler(req,res){
    if(part<parts-1)return res.json({part})
    files.unshift({id,name,size,parts})
    await save()
-   return res.json({id,files,pages:pages.map(({id,title,expires})=>({id,title,expires}))})
+   return res.json({id,role,files,pages:pages.map(({id,title,expires})=>({id,title,expires}))})
   }
   if(action==='create'){
    const {ids,title,expires}=data
