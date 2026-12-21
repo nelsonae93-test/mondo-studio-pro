@@ -1,0 +1,181 @@
+const $=s=>document.querySelector(s)
+const id=new URLSearchParams(location.search).get('view')
+const date=t=>new Date(t).toLocaleString()
+let token='',library,objectURL,selected=new Set(),errorTimer
+function run(fn){
+ return async e=>{
+  e?.preventDefault()
+  $('#error').textContent=''
+  try{await fn(e)}catch(error){
+   $('#error').textContent=error.message
+   clearTimeout(errorTimer)
+   errorTimer=setTimeout(()=>$('#error').textContent='',6000)
+  }
+ }
+}
+async function api(action,data={}){
+ const binary=data instanceof Blob
+ const response=await fetch('/api/portfolio?action='+action,{
+  method:'POST',
+  headers:{Authorization:'Bearer '+token,'Content-Type':binary?'application/octet-stream':'application/json'},
+  body:binary?data:JSON.stringify(data)
+ })
+ if(!response.ok)throw Error((await response.json()).error)
+ return action.startsWith('read')?response.blob():response.json()
+}
+function show(name){
+ for(const panel of ['login','owner','result','viewer'])$('#'+panel).hidden=panel!==name
+ scrollTo(0,0)
+}
+if(id){
+ $('header a').hidden=true
+ $('#login h1').textContent='Private portfolio'
+ $('#login p').textContent='Enter the access key and six-digit PIN from your invitation.'
+ $('#login label').firstChild.textContent='Access key'
+ $('#pinLabel').hidden=false
+ $('#pin').required=true
+ $('#login button').textContent='View portfolio →'
+}
+$('#login').onsubmit=run(async()=>{
+ const key=$('#key').value.trim()
+ if(id){
+  const page=await api('unlock',{id,key:key.toUpperCase(),pin:$('#pin').value})
+  token=page.ticket
+  $('#heading').textContent=page.title
+  $('#expires').textContent='Access expires '+date(page.expires)
+  for(const f of page.files){
+   const option=new Option(f.name,f.id)
+   option.dataset.parts=f.parts
+   $('#pick').add(option)
+  }
+  show('viewer')
+  const expire=()=>{
+   if(Date.now()>=page.expires){
+    URL.revokeObjectURL(objectURL)
+    $('iframe').src='about:blank'
+    token=''
+    show('login')
+    $('#login p').textContent='This invitation has expired.'
+    $('#login button').disabled=true
+   }else setTimeout(expire,Math.min(60000,page.expires-Date.now()))
+  }
+  expire()
+  await read()
+ }else{
+  token=key
+  render(await api('library'))
+  show('owner')
+ }
+ $('#login').reset()
+})
+async function read(){
+ const value=$('#pick').value
+ const chunks=[]
+ for(let part=0;part<Number($('#pick').selectedOptions[0].dataset.parts);part++){
+  chunks.push(await api('read',{id:value,part}))
+  if(value!==$('#pick').value||!token)return
+ }
+ const pdf=new Blob(chunks,{type:'application/pdf'})
+ if(value!==$('#pick').value||!token)return
+ URL.revokeObjectURL(objectURL)
+ objectURL=URL.createObjectURL(pdf)
+ $('iframe').src=objectURL
+}
+$('#pick').onchange=run(read)
+$('#logout').onclick=$('#lock').onclick=()=>location.reload()
+const tomorrow=new Date(Date.now()+86400000)
+$('#expiry').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16)
+function update(){
+ $('#count').textContent=selected.size+' of '+library.files.length+' PDFs selected'
+ $('#create button').disabled=!selected.size
+ $('#all').textContent=selected.size&&selected.size===library.files.length?'Clear selection':'Select all'
+ $('#all').disabled=!library.files.length
+}
+function row(parent,label,note,action,fn){
+ const box=document.createElement('div')
+ box.className='row'
+ const text=document.createElement(parent==='#files'?'label':'div')
+ text.textContent=label
+ const span=document.createElement('span')
+ span.textContent=note
+ text.append(span)
+ const button=document.createElement('button')
+ button.className='quiet'
+ button.textContent=action
+ button.onclick=run(async()=>{
+  if(confirm(action+' “'+label+'”?'))await fn()
+ })
+ box.append(text,button)
+ $(parent).append(box)
+ return text
+}
+function render(data){
+ library=data
+ $('#files').replaceChildren()
+ $('#pages').textContent=data.pages.length?'':'No active pages yet.'
+ for(const f of data.files){
+  const text=row('#files',f.name,(f.size/1048576).toFixed(2)+' MB','Delete',async()=>{
+   const next=await api('delete',{id:f.id})
+   selected.delete(f.id)
+   render(next)
+  })
+  const input=document.createElement('input')
+  input.type='checkbox'
+  input.checked=selected.has(f.id)
+  input.onchange=()=>{input.checked?selected.add(f.id):selected.delete(f.id);update()}
+  text.prepend(input)
+ }
+ for(const p of data.pages)row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
+ update()
+}
+$('#all').onclick=()=>{
+ selected=selected.size===library.files.length?new Set():new Set(library.files.map(f=>f.id))
+ render(library)
+}
+async function upload(files){
+ try{
+  for(const file of files){
+   $('#drop span').textContent='Uploading '+file.name
+   if(file.size>50*1024*1024)throw Error('Maximum file size is 50 MB.')
+   const id=crypto.randomUUID(),limit=3*1024*1024
+   let data
+   if(!file.size)throw Error('Choose a nonempty PDF.')
+   for(let offset=0;offset<file.size;offset+=limit){
+    const query=new URLSearchParams({id,name:file.name,size:file.size,part:offset/limit})
+    data=await api('upload&'+query,file.slice(offset,offset+limit))
+   }
+   selected.add(data.id)
+   render(data)
+  }
+ }finally{
+  $('#upload').value=''
+  $('#drop span').textContent='Choose files or drop them here · 50 MB each'
+ }
+}
+$('#upload').onchange=run(e=>upload([...e.target.files]))
+$('#drop').ondragover=e=>e.preventDefault()
+$('#drop').ondrop=run(e=>upload([...e.dataTransfer.files]))
+$('#create').onsubmit=run(async()=>{
+ $('#create button').disabled=true
+ try{
+  const p=await api('create',{title:$('#name').value.trim(),expires:+new Date($('#expiry').value),ids:[...selected]})
+  $('#url').value=$('#open').href=location.origin+'/portfolio.html?view='+p.id
+  $('#code').value=p.key
+  $('#number').value=p.pin
+  $('#until').textContent='Expires '+date(p.expires)
+  show('result')
+ }finally{update()}
+})
+$('#copy').onclick=run(async()=>{
+ await navigator.clipboard.writeText($('#url').value+'\nAccess key: '+$('#code').value)
+ $('#copy').textContent='Copied'
+ setTimeout(()=>$('#copy').textContent='Copy link & key',1500)
+})
+$('#done').onclick=run(async()=>{
+ const next=await api('library')
+ for(const input of document.querySelectorAll('#result input'))input.value=''
+ selected.clear()
+ $('#name').value=''
+ render(next)
+ show('owner')
+})

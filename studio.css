@@ -19,9 +19,9 @@ input[type=search]{border:0;outline:none;width:min(18vw,216px);padding:0}
 button{cursor:pointer;border:0}
 .card{text-align:left;padding:0;background:white;overflow:hidden;border-radius:20px;box-shadow:0 2px 4px #00000005,0 0 0 1px #1717170e;transition:.25s}
 .card:hover{transform:translateY(-4px);box-shadow:0 12px 26px #15133b12}
-.art{display:grid;place-items:center;height:clamp(146px,12vw,186px);background:radial-gradient(ellipse at top,#ffffff60,transparent 85%),var(--bg)}
+.art{display:grid;place-items:center;height:clamp(170px,16vw,230px);background:radial-gradient(ellipse at top,#ffffff60,transparent 85%),var(--bg)}
 .art svg{height:83%;overflow:visible;filter:drop-shadow(0 10px 8px #25223429)}
-strong{display:flex;justify-content:space-between;align-items:center;font-size:23px;font-weight:560;letter-spacing:-.04em;margin:20px 22px 6px}
+strong{display:flex;justify-content:space-between;align-items:center;font-size:23px;font-weight:560;letter-spacing:-.04em;margin:20px 22px}
 strong svg{width:21px}
 .desc{display:block;color:#6c6c74;margin:0 22px 24px;font-size:15px}
 dialog{border:0;border-radius:22px;width:min(480px,92%);padding:30px;color:inherit}

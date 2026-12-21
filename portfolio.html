@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Mondo Portfolio</title>
+<link rel="stylesheet" href="portfolio.css">
+<header><img src="monogram.svg" alt="">Mondo Portfolio<a href="/">Studio home</a></header>
+<main>
+<form id="login" class="panel narrow">
+<div class="badge">M</div>
+<h1>Portfolio library</h1>
+<p>Enter your studio key to manage PDFs and create private viewing pages.</p>
+<label>Studio key<input type="password" required autocomplete="off" id="key"></label>
+<label hidden id="pinLabel">PIN<input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" id="pin"></label>
+<button>Open library →</button>
+</form>
+<div hidden id="owner">
+<div class="line"><h1>Portfolio library</h1><button class="quiet" id="logout">Sign out</button></div>
+<div class="layout">
+<section class="panel">
+<div class="line"><h2>PDFs</h2><button class="quiet" id="all">Select all</button></div>
+<label class="drop" id="drop">＋ Add PDFs<input hidden type="file" multiple accept="application/pdf,.pdf" id="upload"><span>Choose files or drop them here · 50 MB each</span></label>
+<div id="files"></div>
+</section>
+<form id="create" class="panel">
+<h2>Private page</h2>
+<label>Page title<input id="name" required maxlength="100" placeholder="Client presentation"></label>
+<label>Expires at · local time<input type="datetime-local" required id="expiry"></label>
+<p id="count"></p><button>Generate key &amp; PIN</button>
+</form>
+</div>
+<section class="panel"><h2>Active pages</h2><div id="pages"></div></section>
+</div>
+<section id="result" hidden class="panel narrow">
+<h1>Ready to share</h1><p>Save these details now. The key and PIN appear only once. Send the PIN separately.</p>
+<label>Private link<input readonly id="url"></label>
+<label>Access key<input readonly id="code"></label>
+<label>PIN<input readonly id="number"></label>
+<p id="until"></p>
+<button id="copy">Copy link &amp; key</button>
+<a id="open" target="_blank" rel="noopener">Open viewer ↗</a>
+<button id="done" class="quiet">Back to library</button>
+</section>
+<div hidden id="viewer">
+<h1 id="heading"></h1><p id="expires"></p>
+<div class="line"><select aria-label="Choose PDF" id="pick"></select><button class="quiet" id="lock">Lock</button></div>
+<iframe title="Portfolio PDF"></iframe>
+</div>
+<div id="error" role="alert"></div>
+</main>
+<script src="portfolio.js"></script>
+</html>
