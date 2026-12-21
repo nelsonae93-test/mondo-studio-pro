@@ -1,0 +1,40 @@
+@font-face{font-family:Outfit;src:url(outfit.ttf);font-weight:100 900}
+*{box-sizing:border-box}
+body{margin:0;background:#f8f8f6;color:#18181b;font:16px Outfit,sans-serif}
+main{width:min(1160px,88%);margin:clamp(42px,6vw,96px) auto}
+h1,h2,p{margin:0}
+h1,section,label,h2{display:flex;align-items:center}
+h1{font-size:clamp(35px,5.3vw,80px);letter-spacing:-.065em;font-weight:580;line-height:1.04;gap:.23em}
+#mark{filter:drop-shadow(0 .045em .045em #332a241c);width:.98em;height:auto;flex:none}
+p{color:#686870;margin-top:14px;font-size:clamp(16px,1.45vw,21px)}
+section{justify-content:space-between;margin:clamp(40px,4vw,68px) 0 20px}
+h2{letter-spacing:-.04em;font-size:24px;font-weight:560;gap:10px}
+small{font-size:14px;background:#eaeae8;border-radius:8px;padding:3px 8px;color:#555}
+label{background:white;border:1px solid #ddd;border-radius:12px;padding:11px 14px;gap:10px;color:#707078}
+label:focus-within{outline:2px solid #5943ff}
+label svg{width:19px}
+input,textarea,button,select{font:inherit;color:inherit}
+input[type=search]{border:0;outline:none;width:min(18vw,216px);padding:0}
+#grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+button{cursor:pointer;border:0}
+.card{text-align:left;padding:0;background:white;overflow:hidden;border-radius:20px;box-shadow:0 2px 4px #00000005,0 0 0 1px #1717170e;transition:.25s}
+.card:hover{transform:translateY(-4px);box-shadow:0 12px 26px #15133b12}
+.art{display:grid;place-items:center;height:clamp(146px,12vw,186px);background:radial-gradient(ellipse at top,#ffffff60,transparent 85%),var(--bg)}
+.art svg{height:83%;overflow:visible;filter:drop-shadow(0 10px 8px #25223429)}
+strong{display:flex;justify-content:space-between;align-items:center;font-size:23px;font-weight:560;letter-spacing:-.04em;margin:20px 22px 6px}
+strong svg{width:21px}
+.desc{display:block;color:#6c6c74;margin:0 22px 24px;font-size:15px}
+dialog{border:0;border-radius:22px;width:min(480px,92%);padding:30px;color:inherit}
+dialog::backdrop{background:#16142266;backdrop-filter:blur(5px)}
+form{float:right}
+dialog button{border-radius:10px;padding:9px 15px;background:#eee}
+form button{font-size:24px;padding:0 10px}
+#tool{display:grid;gap:16px;margin-top:28px}
+#tool>*{max-width:100%;min-width:0}
+#tool input,#tool textarea,select{border-radius:9px;border:1px solid #ddd;padding:10px;width:100%}
+#tool input[type=color]{height:60px;padding:3px}
+#tool button,#tool a{background:#5643ec;color:white;text-align:center;padding:12px;border-radius:10px;text-decoration:none}
+output{overflow-wrap:anywhere}
+@media(max-width:950px){#grid{grid-template-columns:repeat(2,1fr);gap:18px}}
+@media(max-width:640px){#grid{grid-template-columns:1fr}input[type=search]{width:32vw}h2{font-size:21px}.art{height:155px}section{margin-top:34px}label{padding:10px}}
+.art svg{width:130px;max-height:140px}

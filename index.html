@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mondo Studio</title>
+<link rel="stylesheet" href="studio.css">
+<main>
+<h1><img id="mark" src="monogram.svg" alt="">Mondo Studio</h1>
+<p>A collection of web apps for everyday creative work.</p>
+<section>
+<h2>All apps <small>6</small></h2>
+<label><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg><input type="search" aria-label="Search apps" placeholder="Search apps"></label>
+</section>
+<div id="grid"></div>
+<p id="empty" hidden>No matching apps. Try another search.</p>
+</main>
+<dialog aria-labelledby="title"><form method="dialog"><button aria-label="Close">×</button></form><h2 id="title"></h2><div id="tool"></div></dialog>
+<script src="studio.js"></script>
+</html>

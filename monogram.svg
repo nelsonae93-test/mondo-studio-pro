@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 82">
+<title>Mondo Studio</title>
+<defs>
+ <linearGradient id="stone" x2="0" y2="1">
+  <stop stop-color="#766f68"/><stop offset=".5" stop-color="#b8aea2"/><stop offset="1" stop-color="#92897e"/>
+ </linearGradient>
+ <linearGradient id="sand" x2="0" y2="1">
+  <stop stop-color="#dfd5c6"/><stop offset=".48" stop-color="#beb2a4"/><stop offset="1" stop-color="#766b62"/>
+ </linearGradient>
+ <linearGradient id="slate" x2="0" y2="1">
+  <stop stop-color="#353436"/><stop offset=".65" stop-color="#747478"/><stop offset="1" stop-color="#55555a"/>
+ </linearGradient>
+ <linearGradient id="ink" x2="0" y2="1">
+  <stop stop-color="#656467"/><stop offset=".55" stop-color="#39383b"/><stop offset="1" stop-color="#201f22"/>
+ </linearGradient>
+</defs>
+<g stroke="#fff" stroke-opacity=".32" stroke-width=".8">
+ <rect x="8" y="3" width="23" height="76" rx="10" fill="url(#stone)" transform="rotate(11 19.5 41)"/>
+ <rect x="69" y="3" width="23" height="76" rx="10" fill="url(#slate)" transform="rotate(-11 80.5 41)"/>
+ <rect x="26" y="2" width="23" height="78" rx="10" fill="url(#sand)" transform="rotate(-24 37.5 41)"/>
+ <g transform="rotate(24 62.5 41)">
+  <rect x="51" y="2" width="23" height="78" rx="10" fill="url(#ink)"/>
+  <path d="M51 27h23v19H51z" fill="#fff" opacity=".12" stroke="none"/>
+  <circle cx="62.5" cy="68" r="3.7" fill="#f5f2ec"/>
+ </g>
+</g>
+</svg>
