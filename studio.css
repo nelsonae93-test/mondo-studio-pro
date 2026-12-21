@@ -38,3 +38,15 @@ output{overflow-wrap:anywhere}
 @media(max-width:950px){#grid{grid-template-columns:repeat(2,1fr);gap:18px}}
 @media(max-width:640px){#grid{grid-template-columns:1fr}input[type=search]{width:32vw}h2{font-size:21px}.art{height:155px}section{margin-top:34px}label{padding:10px}}
 .art svg{width:130px;max-height:140px}
+[hidden]{display:none!important}
+#gate{float:none;margin:clamp(36px,14vh,160px) auto;width:min(430px,92%);padding:clamp(22px,4vw,40px);text-align:center;border-radius:24px;background:white;box-shadow:0 12px 50px #261b3d09;border:1px solid #e8e6ee}
+#gate h1{font-size:38px;justify-content:center;margin-top:16px}
+#gate p{font-size:17px;margin:10px auto 28px}
+#gate label{display:block;padding:0;border:none;text-align:left;color:inherit;font-weight:500}
+#gate input,#gate button,#logout{border-radius:11px;padding:14px}
+#gate input,#gate button{width:100%;margin-top:9px}
+#gate input{border:1px solid #dedce6}
+#gate button{background:#603aea;color:white;margin-top:18px}
+#feedback:not(:empty){margin-top:16px;color:#a02046}
+#logout{float:right;background:#efeafe;color:#5034ad}
+@media(max-width:520px){#logout{float:none;margin-bottom:20px}}

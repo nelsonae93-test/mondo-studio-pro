@@ -1,6 +1,43 @@
 import {get,put,del} from '@vercel/blob'
 import {randomBytes,randomInt,createHmac,timingSafeEqual} from 'node:crypto'
 
+const apps = [
+  {
+    name: 'Mondo Portfolio',
+    colors: ['#e6dfff','#b197ff','#5825ea'],
+    icon: `<g transform="rotate(-9 60 60)">
+      <path d="M9 36Q9 24 21 24H45L56 34H99Q111 34 111 46V89Q111 101 99 101H21Q9 101 9 89Z"/>
+      <g transform="rotate(16 67 43)">
+        <rect x="33" y="14" width="67" height="59" rx="7" fill="white"/>
+        <rect x="38" y="19" width="57" height="47" rx="4" fill="#ffbc8c"/>
+        <circle cx="53" cy="32" r="7" fill="#fff1ca"/>
+        <path d="M38 57L54 42L66 51L80 32L95 49V66H38Z" fill="#f7736e"/>
+      </g>
+      <rect x="9" y="48" width="102" height="54" rx="12" stroke="#ffffff99"/>
+      <path d="M48 61H72" stroke="white" stroke-width="5" stroke-linecap="round"/>
+    </g>`
+  },
+  {
+    name: 'Mondo Workflow',
+    colors: ['#d6eeff','#69cbff','#1850ee'],
+    icon: `<g transform="rotate(-9 60 60)" stroke-linejoin="round">
+      <path d="M60 30V59M27 85V55H93V85" fill="none" stroke="#3378ee" stroke-width="9"/>
+      <rect x="37" y="7" width="46" height="36" rx="11" stroke="#fff9"/>
+      <rect x="5" y="70" width="44" height="36" rx="11" stroke="#fff9"/>
+      <rect x="71" y="70" width="44" height="36" rx="11" fill="#fff"/>
+      <path d="M84 88L91 95L103 81" fill="none" stroke="#256bf6" stroke-width="5" stroke-linecap="round"/>
+    </g>`
+  },
+  {
+    name: 'Mondo QR Suite',
+    colors: ['#d1f2e7','#37caab','#006659'],
+    icon: `<g transform="rotate(8 60 60)">
+      <rect x="14" y="14" width="92" height="92" rx="20" fill="white"/>
+      <path fill-rule="evenodd" d="M27 27h29v29H27zM35 35v13h13V35zM64 27h29v29H64zM72 35v13h13V35zM27 64h29v29H27zM35 72v13h13V72zM64 64h10v10H64zM83 64h10v19H83zM64 83h19v10H64z"/>
+    </g>`
+  }
+]
+
 const options={access:'private'}
 const index='studio/library.json'
 const secret=process.env.STUDIO_KEY
@@ -23,7 +60,25 @@ export default async function handler(req,res){
   const token=req.headers.authorization?.slice(7)||''
   const {action}=req.query
   const owner=!['unlock','read'].includes(action)
-  if(owner)check(same(token,secret),'Enter your studio key.')
+  if(owner){
+   check(req.headers['x-studio']==='1','Studio sign-in required.',401)
+   const cookie=(value,age)=>res.setHeader('Set-Cookie',
+    '__Host-studio='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age)
+   if(action==='logout'){
+    cookie('',0)
+    return res.json({ok:true})
+   }
+   if(action==='login'){
+    check(typeof req.body?.key==='string'&&same(req.body.key,secret),'Incorrect studio key.')
+    const age=8*3600
+    const expiry=String(Date.now()+age*1000)
+    cookie(expiry+'.'+sign(['studio',expiry]),age)
+    return res.json({apps,remaining:age*1000})
+   }
+   const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=([0-9]+)\.([a-f0-9]+)/)
+   check(session&&Number(session[1])>Date.now()&&same(session[2],sign(['studio',session[1]])),'Sign in to Mondo Studio.',401)
+   if(action==='session')return res.json({apps,remaining:Number(session[1])-Date.now()})
+  }
   const input=req.body
   const data=action==='upload'?{}:typeof input==='string'?JSON.parse(input):input
   const source=await load(index)

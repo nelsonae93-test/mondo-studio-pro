@@ -17,9 +17,10 @@ async function api(action,data={}){
  const binary=data instanceof Blob
  const response=await fetch('/api/portfolio?action='+action,{
   method:'POST',
-  headers:{Authorization:'Bearer '+token,'Content-Type':binary?'application/octet-stream':'application/json'},
+  headers:{'X-Studio':'1',Authorization:'Bearer '+token,'Content-Type':binary?'application/octet-stream':'application/json'},
   body:binary?data:JSON.stringify(data)
  })
+ if(response.status===401&&!id){location.replace('/');throw Error('Sign in again.')}
  if(!response.ok)throw Error((await response.json()).error)
  return action.startsWith('read')?response.blob():response.json()
 }
@@ -28,6 +29,7 @@ function show(name){
  scrollTo(0,0)
 }
 if(id){
+ show('login')
  $('header a').hidden=true
  $('#login h1').textContent='Private portfolio'
  $('#login p').textContent='Enter the access key and six-digit PIN from your invitation.'
@@ -61,10 +63,6 @@ $('#login').onsubmit=run(async()=>{
   }
   expire()
   await read()
- }else{
-  token=key
-  render(await api('library'))
-  show('owner')
  }
  $('#login').reset()
 })
@@ -82,7 +80,7 @@ async function read(){
  $('iframe').src=objectURL
 }
 $('#pick').onchange=run(read)
-$('#logout').onclick=$('#lock').onclick=()=>location.reload()
+$('#lock').onclick=()=>location.reload()
 const tomorrow=new Date(Date.now()+86400000)
 $('#expiry').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16)
 function update(){
@@ -179,3 +177,8 @@ $('#done').onclick=run(async()=>{
  render(next)
  show('owner')
 })
+
+if(!id)run(async()=>{
+ render(await api('library'))
+ show('owner')
+})()

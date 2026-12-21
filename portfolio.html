@@ -7,13 +7,13 @@
 <link rel="stylesheet" href="portfolio.css">
 <header><img src="monogram.svg" alt="">Mondo Portfolio<a href="/">Studio home</a></header>
 <main>
-<form id="login" class="panel narrow">
+<form hidden id="login" class="panel narrow">
 <div class="badge">M</div>
 <h1>Portfolio library</h1>
-<p>Enter your studio key to manage PDFs and create private viewing pages.</p>
-<label>Studio key<input type="password" required autocomplete="off" id="key"></label>
+<p>Enter the access key and PIN from your invitation.</p>
+<label>Access key<input type="password" required autocomplete="off" id="key"></label>
 <label hidden id="pinLabel">PIN<input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" id="pin"></label>
-<button>Open library →</button>
+<button>View portfolio →</button>
 </form>
 <div hidden id="owner">
 <div class="line"><h1>Portfolio library</h1><button class="quiet" id="logout">Sign out</button></div>
@@ -49,5 +49,6 @@
 </div>
 <div id="error" role="alert"></div>
 </main>
+<script src="session.js"></script>
 <script src="portfolio.js"></script>
 </html>
