@@ -66,6 +66,10 @@ if(id){
  $('#pinLabel').hidden=false
  const pin=$('#pin')
  pin.required=true
+ if(window.opener){
+  window.opener.postMessage({type:'portfolio-ready',id},location.origin)
+  window.opener=null
+ }
  pin.addEventListener('input',()=>{
   const clean=pin.value.replace(/\D/g,'').slice(0,6)
   if(clean!==pin.value){
@@ -427,13 +431,44 @@ $('#create').onsubmit=run(async()=>{
  $('#create button').disabled=true
  try{
   const p=await api('create',{title:$('#name').value.trim(),remarks:$('#remarks').value.trim(),shareRemarks:$('#shareRemarks').checked,expires:+new Date($('#expiry').value),ids:[...selected]})
-  $('#url').value=$('#open').href=location.origin+'/portfolio.html?view='+p.id
+  $('#openStatus').hidden=true
+  $('#url').value=location.origin+'/portfolio.html?view='+p.id
   $('#code').value=p.key
   $('#number').value=p.pin
   $('#until').textContent='Expires '+date(p.expires)
   show('result')
  }finally{update()}
 })
+$('#open').onclick=async()=>{
+ const url=$('#url').value
+ const key=$('#code').value
+ const status=$('#openStatus')
+ status.hidden=true
+ // Start the clipboard write while the launch button still has focus.
+ let copied
+ try{copied=navigator.clipboard.writeText(key).then(()=>true,()=>false)}
+ catch{copied=false}
+ const tab=window.open(url,'_blank')
+ if(tab){
+  const ready=event=>{
+   if(event.origin!==location.origin||event.source!==tab||event.data?.type!=='portfolio-ready')return
+   if(event.data.id!==new URL(url).searchParams.get('view')||tab.location.href!==url)return
+   cleanup()
+   const field=tab.document.getElementById('key')
+   if(field&&!field.value){
+    field.value=key
+    tab.document.getElementById('pin').focus()
+   }
+  }
+  const cleanup=()=>window.removeEventListener('message',ready)
+  window.addEventListener('message',ready)
+  setTimeout(cleanup,15000)
+ }
+ const success=await copied
+ status.textContent=(success?'Key copied.':'Clipboard unavailable. Copy the access key manually.')+
+  (tab?'':' Allow pop-ups to open the private link.')
+ status.hidden=false
+}
 $('#done').onclick=run(async()=>{
  const next=await api('library')
  for(const input of document.querySelectorAll('#result input'))input.value=''
