@@ -102,8 +102,7 @@ export default async function handler(req,res){
     cookie('',0)
     return res.json({ok:true})
    }
-   const pin=process.env.STUDIO_PIN
-   const signature=(level,expiry)=>sign(['studio',level,expiry,level==='member'?pin:null])
+   const signature=(level,expiry)=>sign(['studio',level,expiry,null])
    const age=8*3600
    const expiry=String(Date.now()+age*1000)
    const respond=(level,end,user)=>res.json({
@@ -116,12 +115,7 @@ export default async function handler(req,res){
     cookie(['admin',expiry,signature('admin',expiry)].join('.'),age)
     return respond('admin',expiry)
    }
-   const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=(admin|member|user-[A-Za-z0-9_-]{32})\.([0-9]+)\.([a-f0-9]{64})(?:;|$)/)
-   if(action==='session'&&(!session||Number(session[2])<=Date.now())){
-    const directory=await load('studio/accounts.json')
-    if(directory)await directory.stream.cancel?.()
-    return res.status(401).json({shared:!directory&&!!pin})
-   }
+   const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=(admin|user-[A-Za-z0-9_-]{32})\.([0-9]+)\.([a-f0-9]{64})(?:;|$)/)
    const managing=['users','saveUser','revokeUser'].includes(action)
    if(action!=='pin'){
     check(session&&Number(session[2])>Date.now(),'Sign in to Mondo Studio.',401)
@@ -164,31 +158,32 @@ export default async function handler(req,res){
     if(action==='pin'){
      const {key,username}=req.body||{}
      check(typeof key==='string'&&/^\d{4}$/.test(key),'Enter four digits.',400)
-     const user=users.find(u=>u.username.toLowerCase()===String(username||'').trim().toLowerCase())
+     check(typeof username==='string'&&username.trim(),'Enter your username.',400)
+     const user=users.find(u=>u.username.toLowerCase()===username.trim().toLowerCase())
      const attempts='studio/sign-in'+(user?'-'+user.id:'')+'.json'
      const previous=await load(attempts)
      const now=Date.now()
      const original=previous?await new Response(previous.stream).text():null
      const recent=previous?JSON.parse(original).filter(time=>time>now-900000):[]
      check(recent.length<10,'Too many attempts. Try again in 15 minutes.',429)
-     const valid=source?user&&!user.revoked&&same(user.proof,sign(['user-pin',user.id,key])):pin&&!username&&same(key,pin)
+     const valid=user&&!user.revoked&&same(user.proof,sign(['user-pin',user.id,key]))
      if(!valid){
       await writeJSON(attempts,original,[...recent,now])
       check(false,'Incorrect username or PIN, or access revoked.')
      }
-     const level=user?'user-'+user.id:'member'
-     const proof=user?sign(['account',level,expiry,user.version]):signature(level,expiry)
+     const level='user-'+user.id
+     const proof=sign(['account',level,expiry,user.version])
      cookie([level,expiry,proof].join('.'),age)
      return respond('member',expiry,user)
     }
     const [_,level,end,proof]=session
     const user=users.find(u=>'user-'+u.id===level)
-    const valid=source?user&&!user.revoked&&same(proof,sign(['account',level,end,user.version])):pin&&level==='member'&&same(proof,signature(level,end))
+    const valid=user&&!user.revoked&&same(proof,sign(['account',level,end,user.version]))
     check(valid,'Sign in to Mondo Studio.',401)
     role='member'
     if(action==='session')return respond(role,end,user)
     check(action==='library'||action==='thumbnail','Super admin access required.')
-    check(!user||user.allowed.includes('Mondo Portfolio'),'Portfolio access unavailable.',401)
+    check(user.allowed.includes('Mondo Portfolio'),'Portfolio access unavailable.',401)
    }
   }
   const input=req.body

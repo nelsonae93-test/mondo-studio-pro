@@ -1,3 +1,4 @@
+const appIcons=new Map()
 const gate=document.querySelector('#gate')
 const home=document.querySelector('main')
 const message=document.querySelector('#feedback')
@@ -11,12 +12,7 @@ async function enter(action,key){
    location.replace('https://mondo-studio-pro.vercel.app/')
    return
   }
-  if(response.status===401 && action==='session'){
-   const {shared}=await response.json()
-   username.required=!shared
-   if(shared)username.placeholder='Leave blank for a shared PIN'
-   return
-  }
+  if(response.status===401 && action==='session')return
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
   gate.reset()
@@ -132,6 +128,7 @@ apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
     document.querySelector('#tool').textContent = 'Coming soon'
     dialog.showModal()
   }
+  appIcons.set(name,card.querySelector('.art svg'))
   grid.append(card)
 })
 search.oninput = () => {
@@ -192,11 +189,14 @@ async function updateUsers(action,body={}){
    const box=document.createElement('input')
    box.type='checkbox'
    box.value=name
-   label.append(box,name)
+   const icon=appIcons.get(name).cloneNode(true)
+   const gradient=icon.querySelector('linearGradient')
+   gradient.id='choice-'+gradient.id
+   icon.setAttribute('fill','url(#'+gradient.id+')')
+   label.append(box,icon,name)
    options.append(label)
    return box
   })
-  document.querySelector('#migration').hidden=data.users.length>0
   accountList.textContent=data.users.length?'':'No users yet.'
   for(const user of data.users){
    const row=document.createElement('div')

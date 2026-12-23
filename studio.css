@@ -11,7 +11,7 @@ section{justify-content:space-between;margin:clamp(40px,4vw,68px) 0 20px}
 h2{letter-spacing:-.04em;font-size:24px;font-weight:560;gap:10px}
 small{font-size:14px;background:#eaeae8;border-radius:8px;padding:3px 8px;color:#555}
 label{background:white;border:1px solid #ddd;border-radius:12px;padding:11px 14px;gap:10px;color:#707078}
-label:focus-within{outline:2px solid #5943ff}
+section label:focus-within{outline:2px solid #5943ff}
 label svg{width:19px}
 input,textarea,button,select{font:inherit;color:inherit}
 input[type=search]{border:0;outline:none;width:min(18vw,216px);padding:0}
@@ -82,7 +82,7 @@ output{overflow-wrap:anywhere}
 #accounts button{font-size:15px;background:#f1edff;color:#5034ad}
 #closeAccounts{float:right}
 #accounts p{font-size:14px;line-height:1.45;margin:8px 0}
-#accountStatus,#migration{color:#934018}
+#accountStatus{color:#934018}
 #accountForm{float:none;clear:both;padding-top:12px}
 #accountForm>label{display:grid;gap:6px;border:none;padding:0;margin-bottom:14px;color:inherit}
 #accountForm>label input{width:100%;min-width:0;padding:12px;border:1px solid #dddce6;border-radius:10px}
@@ -96,3 +96,8 @@ output{overflow-wrap:anywhere}
 #accountList>div{border-top:1px solid #eee;padding-top:14px;flex-wrap:wrap}
 #accountList>div>div{flex:1 1 140px;overflow-wrap:anywhere}
 #accountList button+button{color:#b42140;background:#fff0f2}
+
+#accountForm>label input:focus{outline:2px solid #6343e8;outline-offset:-1px}
+#appChoices label{gap:8px}
+#appChoices svg{width:30px;height:30px;flex:none}
+#appChoices input{margin:0;flex:none}
