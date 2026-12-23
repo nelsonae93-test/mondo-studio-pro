@@ -101,3 +101,28 @@ output{overflow-wrap:anywhere}
 #appChoices label{gap:8px}
 #appChoices svg{width:30px;height:30px;flex:none}
 #appChoices input{margin:0;flex:none}
+
+.studio-actions{float:right;display:flex;align-items:center;gap:12px}
+.studio-actions #logout{margin:0}
+#bell{position:relative;display:grid;place-items:center;width:48px;height:48px;background:#efeafe;color:#5034ad;border-radius:12px}
+#bell span{position:absolute;top:-6px;right:-6px;padding:3px 6px;min-width:21px;background:#cd2447;color:white;font-size:12px;border-radius:20px}
+#inbox{max-height:85dvh;padding:24px}
+#inbox h3{font-size:17px;margin:22px 0 8px}
+#inbox p{font-size:15px;overflow-wrap:anywhere}
+#inbox article{border-top:1px solid #eceaf2;padding:12px 0;overflow-wrap:anywhere}
+#inbox article p{margin:0;color:inherit}
+#inbox time{font-size:13px;color:#716e80;display:block;margin-top:4px}
+#inboxBody button{background:#efeafe;color:#5034ad;margin:10px 8px 0 0}
+#inboxBody article button+button{color:#af203b;background:#fff0f2}
+#inbox select,#accountForm select{border-radius:10px;background:white;border:1px solid #dddce6;width:100%;padding:11px}
+@media(max-width:680px){.studio-actions{float:none;justify-content:flex-end;margin-bottom:18px}}
+
+@media(max-width:640px){
+ #grid{gap:12px;grid-template-columns:minmax(0,1fr)}
+ .card{display:flex;align-items:center;gap:14px;padding:10px 14px 10px 10px;border-radius:16px}
+ .card .art{flex:0 0 60px;height:60px;border-radius:12px}
+ .card .art svg{width:48px;height:48px;filter:drop-shadow(0 4px 3px #25223424)}
+ .card strong{flex:1;margin:0;gap:6px;font-size:18px}
+ .card strong svg{width:17px;flex:none}
+ .card:hover{transform:none}
+}

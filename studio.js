@@ -17,7 +17,8 @@ async function enter(action,key){
   if(!response.ok)throw Error(data.error)
   gate.reset()
   launch(data.apps,data)
-  if(data.username)document.querySelector('main p').textContent=data.username+' · Choose an app to get started.'
+  startInbox(data)
+  if(data.username)document.querySelector('main p').textContent=data.username+' · '+data.designation+' · Choose an app to get started.'
   if(data.role==='admin')document.querySelector('main p').textContent='Super admin · Choose an app to get started.'
   home.hidden=false
   document.querySelector('dialog').removeAttribute('hidden')
@@ -154,6 +155,7 @@ let editing,choices=[],busy=false
 function editAccount(user){
  editing=user
  accountForm.reset()
+ accountForm.elements.designation.value=user?.designation||'Limited'
  accountForm.elements.username.value=user?.username||''
  accountForm.elements.pin.required=!user
  accountForm.elements.pin.placeholder=user?'Leave blank to keep PIN':'Four digits'
@@ -202,7 +204,7 @@ async function updateUsers(action,body={}){
    const row=document.createElement('div')
    const info=document.createElement('div')
    const title=document.createElement('strong')
-   title.textContent=user.username
+   title.textContent=user.username+" · "+user.designation
    const note=document.createElement('p')
    note.textContent=user.revoked?'Access revoked':user.allowed.join(' · ')
    info.append(title,note)
@@ -233,8 +235,96 @@ accountForm.onsubmit=e=>{
   accounts.scrollTop=0
   return
  }
- updateUsers('saveUser',{id:editing?.id,username:accountForm.elements.username.value.trim(),pin:accountForm.elements.pin.value,allowed})
+ updateUsers('saveUser',{id:editing?.id,designation:accountForm.elements.designation.value,username:accountForm.elements.username.value.trim(),pin:accountForm.elements.pin.value,allowed})
 }
 cancelEdit.onclick=()=>editAccount()
 document.querySelector('#closeAccounts').onclick=()=>accounts.close()
 accounts.onclose=()=>accountForm.reset()
+
+function startInbox(session){
+ const bell=document.querySelector('#bell')
+ const badge=bell.querySelector('span')
+ const dialog=document.querySelector('#inbox')
+ const list=document.querySelector('#inboxBody')
+ const status=document.querySelector('#inboxStatus')
+ let latest=0
+ const add=(parent,tag,text)=>{
+  const el=document.createElement(tag)
+  el.textContent=text
+  parent.append(el)
+  return el
+ }
+ async function fetchInbox(action,body){
+  const response=await fetch('/api/portfolio?action='+action,{
+   method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify(body||{})
+  })
+  if(response.status===401)location.replace('/')
+  const data=await response.json()
+  if(!response.ok)throw Error(data.error||'Unable to load notifications.')
+  return data
+ }
+ async function refresh(action='notifications',body){
+  const request=++latest
+  try{
+   if(action!=='notifications')list.inert=true
+   let data=await fetchInbox(action,body)
+   if(action==='reviewRequest')data=await fetchInbox('notifications')
+   if(request!==latest)return
+   if(data.allowed&&data.allowed.some(app=>!session.allowed.includes(app))){
+    location.reload()
+    return
+   }
+   const key='studio-seen-'+data.viewer
+   let seen=0
+   try{seen=Number(localStorage.getItem(key))}catch{}
+   const count=(data.reviewer?data.pending.length:0)+data.events.filter(e=>e.time>seen).length
+   badge.hidden=!count
+   badge.textContent=count>99?'99+':count
+   bell.setAttribute('aria-label',count?'Notifications ('+count+')':'Notifications')
+   if(!dialog.open)return
+   try{localStorage.setItem(key,String(data.events[0]?.time||seen))}catch{}
+   badge.hidden=!data.reviewer||!data.pending.length
+   badge.textContent=data.pending.length
+   status.textContent=action==='requestApp'?'Request sent.':action==='reviewRequest'?'Decision saved.':''
+   list.replaceChildren()
+   if(data.available.length){
+    add(list,'h3','Request app access')
+    const select=add(list,'select','')
+    select.setAttribute('aria-label','App to request')
+    for(const app of data.available)add(select,'option',app)
+    accountButton(list,'Send request',()=>refresh('requestApp',{app:select.value}))
+   }
+   add(list,'h3',data.reviewer?'Requests to review':'Pending requests')
+   if(!data.pending.length)add(list,'p','No pending requests.')
+   function row(text,time){
+    const item=add(list,'article','')
+    add(item,'p',text)
+    add(item,'time',new Date(time).toLocaleString())
+    return item
+   }
+   for(const r of data.pending){
+    const item=row(r.username+' requested '+r.app,r.time)
+    if(data.reviewer){
+     accountButton(item,'Approve',()=>refresh('reviewRequest',{id:r.id,approve:true}))
+     accountButton(item,'Decline',()=>refresh('reviewRequest',{id:r.id,approve:false}))
+    }
+   }
+   add(list,'h3','Recent activity')
+   if(!data.events.length)add(list,'p','No activity yet.')
+   for(const e of data.events)row(e.text,e.time)
+  }catch(error){if(request===latest)status.textContent=error.message}
+  finally{if(request===latest)list.inert=false}
+ }
+ bell.onclick=()=>{
+  dialog.showModal()
+  status.textContent='Loading…'
+  list.replaceChildren()
+  refresh()
+ }
+ dialog.addEventListener('close',()=>refresh())
+ accounts.addEventListener('close',()=>refresh())
+ const poll=()=>{if(!document.hidden&&!dialog.open)refresh()}
+ document.addEventListener('visibilitychange',poll)
+ setInterval(poll,30000)
+ poll()
+}

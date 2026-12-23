@@ -24,7 +24,9 @@
 <button type="button" id="switch">Super admin sign-in</button>
 </form>
 <main hidden>
-<button id="logout">Sign out</button>
+<div class="studio-actions">
+<button id="bell" aria-label="Notifications" title="Notifications" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21q2 2 4 0M12 2v1"/></svg><span hidden></span></button>
+<button id="logout">Sign out</button></div>
 <h1><img id="mark" src="monogram.svg" alt="">Mondo Studio</h1>
 <p>Choose an app to get started.</p>
 <section>
@@ -42,12 +44,20 @@
 <form id="accountForm" hidden>
 <label>Username<input name="username" maxlength="40" required autocomplete="off"></label>
 <label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></label>
+<label>Designation<select name="designation"><option>Limited</option><option>Admin</option></select></label>
+<p>Admins can approve app requests. Only super admins can manage users.</p>
 <fieldset><legend>App access</legend><div id="appChoices"></div></fieldset>
 <p>Portfolio includes editing and restoring items. Only super admins can delete archived pages forever. HostGator opens its own sign-in page.</p>
 <div class="actions"><button type="button" id="cancelEdit" hidden>Cancel</button><button id="saveAccount">Create user</button></div>
 </form>
 <h3>Studio users</h3>
 <div id="accountList"></div>
+</dialog>
+<dialog id="inbox" aria-labelledby="inboxTitle">
+<form method="dialog"><button aria-label="Close">×</button></form>
+<h2 id="inboxTitle">Notifications</h2>
+<p role="status" id="inboxStatus"></p>
+<div id="inboxBody"></div>
 </dialog>
 <script src="session.js"></script>
 <script src="studio.js"></script>

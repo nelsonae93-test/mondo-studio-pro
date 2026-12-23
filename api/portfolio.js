@@ -84,6 +84,52 @@ async function writeJSON(path,snapshot,value){
  check(latest&&await new Response(latest.stream).text()===snapshot,'Data changed. Refresh before saving again.',409)
  return put(path,json,{...config,allowOverwrite:true,ifMatch:version.etag})
 }
+const portfolioChanges={
+ upload:'uploaded a PDF',renamePdf:'renamed a PDF',delete:'archived a PDF',restorePdf:'restored a PDF',
+ createBundle:'created a bundle',editBundle:'edited a bundle',removeBundle:'removed a bundle',
+ create:'created a private page',changeExpiry:'changed a page expiry',newPin:'reset a page PIN',
+ visibility:'changed link access',remarks:'updated page remarks',restore:'restored page access',
+ replace:'replaced page credentials',reorder:'reordered pages',revoke:'archived a page',
+ unarchive:'restored a page',purge:'permanently deleted an archived page'
+}
+function record(target,text){
+ target.events=[{text,time:Date.now()},...(target.events||[])].slice(0,60)
+}
+async function notifications(action,body,member,users,persist){
+ const superAdmin=!member
+ const reviewer=superAdmin||member.designation==='Admin'
+ const actor=member?.username||'Super admin'
+ if(action==='requestApp'){
+  const app=body.app
+  check(!reviewer&&assignable.includes(app)&&!member.allowed.includes(app),'Choose an unassigned app.')
+  const pending=member.pending??=[]
+  check(!pending.some(r=>r.app===app),'Already requested.',409)
+  pending.push({id:random(),app,time:Date.now()})
+  await persist()
+ }
+ if(action==='reviewRequest'){
+  check(reviewer,'Admin access required.')
+  check(typeof body.approve==='boolean','Choose a decision.',400)
+  const target=users.find(u=>u.pending?.some(r=>r.id===body.id))
+  check(target&&!target.revoked&&target.designation!=='Admin'&&target!==member,'Request no longer available.',409)
+  const request=target.pending.find(r=>r.id===body.id)
+  check(assignable.includes(request.app)&&!target.allowed.includes(request.app),'App unavailable.',409)
+  target.pending=target.pending.filter(r=>r!==request)
+  if(body.approve)target.allowed.push(request.app)
+  record(target,actor+(body.approve?' approved ':' declined ')+request.app+' for '+target.username+'.')
+  await persist()
+  return {ok:true}
+ }
+ const visible=reviewer?users:[member]
+ const pending=visible.flatMap(u=>(u.pending||[]).map(r=>({...r,username:u.username}))).sort((a,b)=>b.time-a.time)
+ const events=superAdmin?users.flatMap(u=>u.events||[]):member.events||[]
+ if(superAdmin){
+  const library=await load(index)
+  if(library)events.push(...(JSON.parse(await new Response(library.stream).text()).events||[]))
+ }
+ const available=reviewer?[]:assignable.filter(app=>!member.allowed.includes(app)&&!pending.some(r=>r.app===app))
+ return {viewer:member?.id||'super',reviewer,available,pending,allowed:member?.allowed,events:events.sort((a,b)=>b.time-a.time).slice(0,80)}
+}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
@@ -93,7 +139,7 @@ export default async function handler(req,res){
   const token=req.headers.authorization?.slice(7)||''
   const {action}=req.query
   const owner=!['unlock','read','expiry'].includes(action)
-  let role='guest'
+  let role='guest',actor='Super admin'
   if(owner){
    check(req.headers['x-studio']==='1','Studio sign-in required.',401)
    const cookie=(value,age)=>res.setHeader('Set-Cookie',
@@ -106,7 +152,7 @@ export default async function handler(req,res){
    const age=8*3600
    const expiry=String(Date.now()+age*1000)
    const respond=(level,end,user)=>res.json({
-    role:level,remaining:Number(end)-Date.now(),username:user?.username,
+    designation:user?.designation||(user?'Limited':'Super admin'),role:level,remaining:Number(end)-Date.now(),username:user?.username,
     allowed:user?.allowed??assignable,
     apps:user?apps.filter(app=>user.allowed.includes(app.name)):apps
    })
@@ -126,16 +172,21 @@ export default async function handler(req,res){
     }
     if(managing)check(role==='admin','Super admin access required.')
    }
-   if(role!=='admin'||managing){
+   const inbox=['notifications','requestApp','reviewRequest'].includes(action)
+   if(role!=='admin'||managing||inbox){
     const path='studio/accounts.json'
     const source=await load(path)
     const snapshot=source?await new Response(source.stream).text():null
     const users=snapshot?JSON.parse(snapshot):[]
+    const notify=member=>notifications(action,req.body||{},member,users,()=>writeJSON(path,snapshot,users))
+    if(inbox&&role==='admin')return res.json(await notify(null))
     if(managing){
      const {id,username,allowed,pin:newPin}=req.body||{}
      const user=users.find(u=>u.id===id)
      if(action==='revokeUser'){
       check(user,'User not found.',404)
+      record(user,'Super admin revoked access for '+user.username+'.')
+      user.pending=[]
       user.revoked=true
       user.version=random()
      }
@@ -149,11 +200,15 @@ export default async function handler(req,res){
        check(typeof newPin==='string'&&/^\d{4}$/.test(newPin),'Enter a four-digit PIN.',400)
        entry.proof=sign(['user-pin',entry.id,newPin])
       }
-      Object.assign(entry,{username,allowed:[...new Set(allowed)],revoked:false,version:random()})
+      const designation=req.body.designation??user?.designation??'Limited'
+      check(['Admin','Limited'].includes(designation),'Invalid designation.',400)
+      record(entry,'Super admin '+(!user?'created ':user.revoked?'restored ':'updated ')+username+' ('+designation+') · '+allowed.join(', '))
+      entry.pending=designation==='Admin'?[]:(entry.pending||[]).filter(r=>!allowed.includes(r.app))
+      Object.assign(entry,{username,designation,allowed:[...new Set(allowed)],revoked:false,version:random()})
       if(!user)users.push(entry)
      }
      if(action!=='users')await writeJSON(path,snapshot,users)
-     return res.json({assignable,users:users.map(({id,username,allowed,revoked})=>({id,username,allowed,revoked}))})
+     return res.json({assignable,users:users.map(({id,username,allowed,revoked,designation='Limited'})=>({id,username,allowed,revoked,designation}))})
     }
     if(action==='pin'){
      const {key,username}=req.body||{}
@@ -182,6 +237,8 @@ export default async function handler(req,res){
     check(valid,'Sign in to Mondo Studio.',401)
     role='member'
     if(action==='session')return respond(role,end,user)
+    if(inbox)return res.json(await notify(user))
+    actor=user.username
     check(user.allowed.includes('Mondo Portfolio'),'Portfolio access unavailable.',401)
    }
   }
@@ -201,7 +258,14 @@ export default async function handler(req,res){
   const archivedPages=()=>archives.map(({id,title,expires,revokedAt,ids})=>({id,title,expires,revokedAt,ids}))
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
-  const save=()=>writeJSON(index,snapshot,state)
+  const save=()=>{
+   if(owner&&Object.hasOwn(portfolioChanges,action)){
+    const item=files.find(f=>f.id===data.id)||deletedFiles.find(f=>f.id===data.id)||pages.find(p=>p.id===data.id)||archives.find(p=>p.id===data.id)||bundles.find(b=>b.id===data.id)
+    const name=item?.title||item?.name||data.title||data.name||(action==='upload'?req.query.name:'')
+    record(state,actor+' '+portfolioChanges[action]+(name?' · '+name:''))
+   }
+   return writeJSON(index,snapshot,state)
+  }
   const library=()=>res.json({role,files,bundles,deletedFiles,archives:archivedPages(),pages:state.pages.map(summary)})
   if(action==='library')return library()
   if(action==='thumbnail'){
