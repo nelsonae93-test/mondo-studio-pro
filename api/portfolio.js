@@ -1,5 +1,5 @@
 import {get,put,del} from '@vercel/blob'
-import {randomBytes,randomInt,createHmac,timingSafeEqual} from 'node:crypto'
+import {createCipheriv,createDecipheriv,randomBytes,randomInt,createHmac,timingSafeEqual} from 'node:crypto'
 
 const apps = [
   {
@@ -44,6 +44,25 @@ const secret=process.env.STUDIO_KEY
 const sign=value=>createHmac('sha256',secret).update(JSON.stringify(value)).digest('hex')
 const same=(a,b)=>timingSafeEqual(Buffer.from(sign(a)),Buffer.from(sign(b)))
 const random=()=>randomBytes(24).toString('base64url')
+const vaultKey=()=>Buffer.from(sign(['portfolio-vault-v1']),'hex')
+function seal(id,key,pin){
+ const iv=randomBytes(12)
+ const cipher=createCipheriv('aes-256-gcm',vaultKey(),iv)
+ cipher.setAAD(Buffer.from(id))
+ const encrypted=Buffer.concat([cipher.update(JSON.stringify({key,pin})),cipher.final()])
+ return Buffer.concat([iv,cipher.getAuthTag(),encrypted]).toString('base64')
+}
+function reveal({id,vault}){
+ const bytes=Buffer.from(vault,'base64')
+ const cipher=createDecipheriv('aes-256-gcm',vaultKey(),bytes.subarray(0,12))
+ cipher.setAAD(Buffer.from(id))
+ cipher.setAuthTag(bytes.subarray(12,28))
+ return JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString())
+}
+function summary({id,title,expires,remarks,shareRemarks,vault}){
+ return {id,title,expires,remarks,shareRemarks,saved:!!vault}
+}
+const viewerToken=p=>sign(p.version?['view',p.id,p.version]:['view',p.id])
 const chunk=(id,i)=>'studio/pdf/'+id+'/'+i+'.bin'
 function check(ok,message='Access denied.',status=403){
  if(!ok)throw Object.assign(new Error(message),{status})
@@ -109,7 +128,7 @@ export default async function handler(req,res){
   const file=id=>files.find(f=>f.id===id)
   const save=()=>put(index,JSON.stringify(state),{...options,contentType:'application/json',
    ...(source?{allowOverwrite:true,ifMatch:source.blob.etag}:{})})
-  const library=()=>res.json({role,files,pages:role!=='admin'?[]:state.pages.map(({id,title,expires,remarks,shareRemarks})=>({id,title,expires,remarks,shareRemarks}))})
+  const library=()=>res.json({role,files,pages:role!=='admin'?[]:state.pages.map(summary)})
   if(action==='library')return library()
   if(action==='thumbnail'){
    const f=file(data.id)
@@ -142,7 +161,7 @@ export default async function handler(req,res){
    if(part<parts-1)return res.json({part})
    files.unshift({id,name,size,parts})
    await save()
-   return res.json({id,role,files,pages:pages.map(({id,title,expires,remarks,shareRemarks})=>({id,title,expires,remarks,shareRemarks}))})
+   return res.json({id,role,files,pages:pages.map(summary)})
   }
   if(action==='create'){
    const {ids,title,expires,remarks='',shareRemarks=false}=data
@@ -150,9 +169,37 @@ export default async function handler(req,res){
    check(typeof title==='string'&&title.trim()&&title.length<=100&&Number.isSafeInteger(expires)&&expires>Date.now()&&expires<=Date.now()+365*86400000,'Choose a title and a future expiry within one year.',400)
    check(Array.isArray(ids)&&ids.length&&ids.every(file),'Select PDFs first.',400)
    const id=random(),key=randomBytes(12).toString('hex').toUpperCase().match(/..../g).join('-'),pin=String(randomInt(1000000)).padStart(6,'0')
-   pages.unshift({id,title,ids,expires,remarks:remarks.trim(),shareRemarks,proof:sign([id,key,pin]),attempts:0,until:0})
+   pages.unshift({id,title,ids,expires,remarks:remarks.trim(),shareRemarks,vault:seal(id,key,pin),proof:sign([id,key,pin]),attempts:0,until:0})
    await save()
    return res.json({id,key,pin,expires})
+  }
+  if(['credentials','restore','replace','remarks'].includes(action)){
+   const p=pages.find(page=>page.id===data.id)
+   check(p,'Page expired or unavailable.',410)
+   if(action==='credentials'){
+    check(p.vault,'Original credentials were not saved.',404)
+    return res.json(reveal(p))
+   }
+   if(action==='remarks'){
+    check(typeof data.remarks==='string'&&data.remarks.length<=2000&&typeof data.shareRemarks==='boolean','Invalid remarks.',400)
+    p.remarks=data.remarks.trim()
+    p.shareRemarks=data.shareRemarks
+   }else{
+    check(!p.vault,'Credentials already saved. Refresh this page.',409)
+    let {key,pin}=data
+    if(action==='replace'){
+     key=randomBytes(12).toString('hex').toUpperCase().match(/..../g).join('-')
+     pin=String(randomInt(1000000)).padStart(6,'0')
+     p.version=random()
+     p.proof=sign([p.id,key,pin])
+     p.attempts=p.until=0
+    }else{
+     check(typeof key==='string'&&typeof pin==='string'&&same(sign([p.id,key,pin]),p.proof),'These credentials do not match this page.')
+    }
+    p.vault=seal(p.id,key,pin)
+   }
+   await save()
+   return library()
   }
   if(action==='revoke'){
    state.pages=pages.filter(p=>p.id!==data.id)
@@ -178,12 +225,12 @@ export default async function handler(req,res){
     await save()
     check(false,'Incorrect access key or PIN.')
    }
-   return res.json({ticket:id+'.'+sign(['view',id]),expires:p.expires,title:p.title,remarks:p.shareRemarks?p.remarks:'',files:p.ids.map(file)})
+   return res.json({ticket:id+'.'+viewerToken(p),expires:p.expires,title:p.title,remarks:p.shareRemarks?p.remarks:'',files:p.ids.map(file)})
   }
   if(action==='read'){
    const [id,signature]=token.split('.')
    const p=pages.find(p=>p.id===id)
-   check(p&&signature&&same(signature,sign(['view',id])),'Access ended.',410)
+   check(p&&signature&&same(signature,viewerToken(p)),'Access ended.',410)
    const f=file(data.id)
    check(f&&p.ids.includes(f.id)&&Number.isInteger(data.part)&&data.part>=0&&data.part<f.parts)
    const blob=await load(chunk(f.id,data.part))

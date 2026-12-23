@@ -161,12 +161,7 @@ function render(data){
  }
  for(const p of data.pages){
   const line=row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
-  if(p.remarks){
-   const note=document.createElement('span')
-   note.className='note'
-   note.textContent=(p.shareRemarks?'Shared with viewers':'Admin only')+' · '+p.remarks
-   line.append(note)
-  }
+  pageDetails(line,p)
  }
  update()
 }
@@ -228,3 +223,96 @@ if(!id)run(async()=>{
  render(await api('library'))
  show('owner')
 })()
+
+function pageDetails(line,page){
+ const id=page.id
+ const url=location.origin+'/portfolio.html?view='+id
+ const add=(parent,tag,text='')=>{
+  const el=document.createElement(tag)
+  el.textContent=text
+  parent.append(el)
+  return el
+ }
+ const button=(parent,title,fn)=>{
+  const b=add(parent,'button',title)
+  b.className='quiet'
+  b.type='button'
+  b.onclick=run(fn)
+  return b
+ }
+ function copy(parent,title,value){
+  const b=button(parent,title,async()=>{
+   await navigator.clipboard.writeText(value)
+   b.textContent='Copied'
+   setTimeout(()=>b.textContent=title,1500)
+  })
+ }
+ const box=add(line,'section')
+ box.className='details'
+ const link=add(box,'a',url)
+ link.href=url
+ link.target='_blank'
+ link.rel='noopener'
+ copy(box,'Copy link',url)
+ const access=add(box,'section')
+ access.className='access'
+ if(page.saved){
+  const toggle=button(box,'Show key & PIN',async()=>{
+   if(access.dataset.shown){
+    access.textContent='Access key and PIN hidden'
+    delete access.dataset.shown
+    toggle.textContent='Show key & PIN'
+    return
+   }
+   const {key,pin}=await api('credentials',{id})
+   access.replaceChildren()
+   access.dataset.shown='yes'
+   for(const [label,value] of [['Key',key],['PIN',pin]]){
+    const row=add(access,'section')
+    add(row,'code',label+' · '+value)
+    copy(row,'Copy '+label,value)
+   }
+   toggle.textContent='Hide'
+  })
+  access.textContent='Access key and PIN hidden'
+ }else{
+  const old=add(access,'details')
+  add(old,'summary','Save original key & PIN')
+  add(old,'span','This page was created before credentials were saved.')
+  const field=label=>{
+   const input=add(add(old,'label',label),'input')
+   input.type='password'
+   input.autocomplete='off'
+   return input
+  }
+  const key=field('Original access key'),pin=field('Original PIN')
+  button(old,'Verify & save',async()=>render(await api('restore',{id,key:key.value.trim().toUpperCase(),pin:pin.value.trim()})))
+  button(box,'Replace key & PIN',async()=>{
+   if(confirm('Replace the key and PIN for “'+page.title+'”? The old credentials and viewer sessions will stop working. The link stays the same.')){
+    render(await api('replace',{id}))
+   }
+  })
+ }
+ const note=add(box,'section')
+ note.className='note'
+ add(note,'b','Remarks'+(page.remarks?(page.shareRemarks?' · Shared with viewers':' · Admin only'):''))
+ add(note,'span',page.remarks||'No remarks')
+ const edit=button(box,page.remarks?'Edit remarks':'Add remarks',()=>{
+  edit.hidden=true
+  const editor=add(box,'section')
+  editor.className='editor'
+  const area=add(editor,'textarea')
+  area.setAttribute('aria-label','Remarks')
+  area.maxLength=2000
+  area.value=page.remarks||''
+  const label=add(editor,'label')
+  label.className='sharing'
+  const check=add(label,'input')
+  check.type='checkbox'
+  check.checked=!!page.shareRemarks
+  label.append('Show remarks to invited viewers')
+  button(editor,'Save remarks',async()=>render(await api('remarks',{id,remarks:area.value,shareRemarks:check.checked})))
+  button(editor,'Cancel',()=>{editor.remove();edit.hidden=false})
+  area.focus()
+ })
+}
