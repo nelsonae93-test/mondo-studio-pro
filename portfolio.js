@@ -283,18 +283,29 @@ function pageDetails(line,page){
  const actions=add(line,'section')
  actions.className='page-links'
 
- const link=add(actions,'a')
- link.title='Open private page in a new tab'
+ let resetIcon
+ const link=button(actions,'',async()=>{
+  await navigator.clipboard.writeText(url)
+  clearTimeout(resetIcon)
+  link.classList.add('copied')
+  link.title='Link copied'
+  link.setAttribute('aria-label',link.title)
+  link.querySelector('path').setAttribute('d','M4 12l5 5L20 6')
+  resetIcon=setTimeout(()=>{
+   link.classList.remove('copied')
+   link.title='Copy link'
+   link.setAttribute('aria-label',link.title)
+   link.querySelector('path').setAttribute('d',chain)
+  },1500)
+ })
+ link.title='Copy link'
  link.setAttribute('aria-label',link.title)
  link.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg>'
- link.href=url
- link.target='_blank'
- link.rel='noopener'
- copy(actions,'Copy link',url)
+ const chain=link.querySelector('path').getAttribute('d')
  const access=add(box,'section')
- button(line,'Key & PIN',()=>{
+ button(line,'View & Edit',()=>{
   modal.showModal()
-  if(page.saved&&!access.dataset.shown)box.querySelector(':scope > button').click()
+
  })
  modal.onclose=()=>{
   if(access.dataset.shown)box.querySelector(':scope > button').click()
@@ -341,13 +352,6 @@ function pageDetails(line,page){
    }
   })
  }
- const remarks=button(line,page.remarks||'Add remarks',()=>{
-  modal.showModal()
-  edit.click()
- })
- remarks.className='quiet remarks'
- remarks.title=page.remarks||'Add remarks'
- remarks.setAttribute('aria-label','Edit remarks')
  const note=add(box,'section')
  note.className='note'
  add(note,'b','Remarks'+(page.remarks?(page.shareRemarks?' · Shared with viewers':' · Admin only'):''))
