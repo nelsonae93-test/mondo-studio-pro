@@ -142,10 +142,12 @@ export default async function handler(req,res){
    const page=state.pages.find(p=>p.id===data?.id)
    return res.json(page?.disabled?{disabled:true}:{expires:page?.expires??null})
   }
+  const archives=state.archives??=[]
+  const archivedPages=()=>archives.map(({id,title,expires,revokedAt,ids})=>({id,title,expires,revokedAt,ids}))
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
   const save=()=>writeJSON(index,snapshot,state)
-  const library=()=>res.json({role,files,pages:role!=='admin'?[]:state.pages.map(summary)})
+  const library=()=>res.json({role,files,archives:archivedPages(),pages:role!=='admin'?[]:state.pages.map(summary)})
   if(action==='library')return library()
   if(action==='thumbnail'){
    const f=file(data.id)
@@ -178,7 +180,7 @@ export default async function handler(req,res){
    if(part<parts-1)return res.json({part})
    files.unshift({id,name,size,parts})
    await save()
-   return res.json({id,role,files,pages:pages.map(summary)})
+   return res.json({id,role,files,archives:archivedPages(),pages:pages.map(summary)})
   }
   if(action==='create'){
    const {ids,title,expires,remarks='',shareRemarks=false}=data
@@ -223,12 +225,32 @@ export default async function handler(req,res){
    return library()
   }
   if(action==='revoke'){
-   state.pages=pages.filter(p=>p.id!==data.id)
+   const page=pages.find(p=>p.id===data.id)
+   check(page,'Page unavailable. Refresh the library.',409)
+   state.pages=pages.filter(p=>p!==page)
+   archives.unshift({...page,version:random(),revokedAt:Date.now()})
+   await save()
+   return library()
+  }
+  if(action==='unarchive'||action==='purge'){
+   const page=archives.find(p=>p.id===data.id&&p.revokedAt===data.revokedAt)
+   check(page,'Archive changed. Refresh the library.',409)
+   archives.splice(archives.indexOf(page),1)
+   if(action==='unarchive'){
+    check(page.ids.every(file),'A portfolio PDF is missing.',409)
+    if(page.expires<=Date.now()){
+     check(Number.isSafeInteger(data.expires)&&data.expires>Date.now()&&data.expires<=Date.now()+365*86400000,'Choose a future expiry within one year.',400)
+     page.expires=data.expires
+    }
+    delete page.revokedAt
+    pages.unshift(page)
+   }
    await save()
    return library()
   }
   if(action==='delete'){
    const f=file(data.id)
+   check(!archives.some(p=>p.ids.includes(data.id)),'This PDF belongs to an archived page. Delete the archived page first.',409)
    check(f&&!pages.some(p=>p.ids.includes(f.id)),'Revoke active pages containing this PDF first.',409)
    files.splice(files.indexOf(f),1)
    await save()

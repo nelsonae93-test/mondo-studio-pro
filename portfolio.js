@@ -193,6 +193,7 @@ function render(data){
 
  visible.disconnect()
  library=data
+ renderArchives(data)
  $('#create').hidden=data.role!=='admin'
  $('#all').hidden=data.role!=='admin'
  $('.layout').style.display=data.role==='admin'?'':'block'
@@ -472,4 +473,53 @@ function pageDetails(line,page){
   button(editor,'Cancel',()=>{editor.remove();edit.hidden=false})
   area.focus()
  })
+}
+
+const archiveDialog=$('#archiveDialog')
+$('#archives').onclick=()=>{
+ renderArchives(library)
+ archiveDialog.showModal()
+}
+$('#closeArchives').onclick=()=>archiveDialog.close()
+archiveDialog.onclose=()=>$('main').append($('#error'))
+function renderArchives({archives=[],files,role}){
+ $('#archiveCount').textContent=archives.length
+ const list=$('#archiveList')
+ list.textContent=archives.length?'':'No revoked pages yet.'
+ if(archives.length&&role!=='admin')add(list,'p','Only a super admin can restore or permanently delete pages.')
+ const names=new Map(files.map(f=>[f.id,f.name]))
+ for(const page of archives){
+  const entry=add(list,'article')
+  add(entry,'strong',page.title)
+  add(entry,'p','Revoked '+date(page.revokedAt))
+  const expired=page.expires<=Date.now()
+  add(entry,'p',(expired?'Expired ':'Expires ')+date(page.expires))
+  const filesList=add(entry,'details')
+  add(filesList,'summary',page.ids.length+(page.ids.length===1?' PDF':' PDFs'))
+  for(const id of page.ids)add(filesList,'p',names.get(id)||'Unavailable PDF')
+  if(role!=='admin')continue
+  let expiry
+  if(expired){
+   expiry=add(add(entry,'label','New expiry to restore · local time'),'input')
+   expiry.type='datetime-local'
+   expiry.required=true
+  }
+  const actions=add(entry,'div')
+  actions.className='archive-actions'
+  async function change(action){
+   if(action==='unarchive'&&expiry&&!expiry.reportValidity())return
+   const question=action==='purge'?'Delete “'+page.title+'” forever? The original PDFs will stay in the library.':'Restore “'+page.title+'” with its original link, key and PIN?'
+   if(!confirm(question))return
+   for(const b of actions.children)b.disabled=true
+   try{
+    render(await api(action,{id:page.id,revokedAt:page.revokedAt,expires:expiry?+new Date(expiry.value):undefined}))
+    copyNotice.textContent=action==='purge'?'Page permanently deleted':'Page restored'
+    archiveDialog.close()
+    clearTimeout(noticeTimer)
+    noticeTimer=setTimeout(()=>copyNotice.textContent='',2200)
+   }finally{for(const b of actions.children)b.disabled=false}
+  }
+  button(actions,'Restore',()=>change('unarchive'))
+  button(actions,'Delete forever',()=>change('purge'))
+ }
 }

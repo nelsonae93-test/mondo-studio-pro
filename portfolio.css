@@ -89,3 +89,16 @@ textarea{display:block;font:inherit;font-weight:400;width:100%;margin-top:7px;pa
 #pages{margin-top:20px}
 .login-field{margin:20px 0}.login-field label{margin:0 0 7px}.login-field input::-ms-reveal{display:none}
 #pages .page-links .paused{background:#fff1da;color:#904a06}#pages .row{min-width:640px}
+.side{min-width:0}
+#archives{padding:19px 26px;color:inherit;font-size:19px;justify-content:flex-start;gap:10px}
+#archives svg,#archives span:last-child{color:#603aea}
+#archives span:last-child{font-size:25px}
+#archiveCount{margin-left:auto;color:#5034ad;background:#f1edff;padding:4px 10px;border-radius:10px;font-size:14px}
+#archiveDialog{width:min(530px,92vw);max-height:80dvh;border:none;border-radius:22px;padding:24px;color:inherit;overflow-wrap:anywhere}
+#archiveDialog::backdrop{background:#17122b55;backdrop-filter:blur(4px)}
+#archiveList{margin-top:18px}
+#archiveList article{border-top:1px solid #e8e6ee;padding:18px 0}
+#archiveList p{margin:5px 0;font-size:14px;color:#636275}
+#archiveList summary{cursor:pointer;color:#5034ad;margin:10px 0}
+.archive-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.archive-actions button:last-child{color:#ad3042;background:#fff0f2}

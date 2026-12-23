@@ -23,6 +23,7 @@
 <label class="drop" id="drop">＋ Add PDFs<input hidden type="file" multiple accept="application/pdf,.pdf" id="upload"><span>Choose files or drop them here · 50 MB each</span></label>
 <div id="files"></div>
 </section>
+<div class="side">
 <form id="create" class="panel">
 <h2>Create Private Page</h2>
 <label>Page title<input id="name" required maxlength="100" placeholder="Client presentation"></label>
@@ -31,7 +32,14 @@
 <label>Expires at · local time<input type="datetime-local" required id="expiry"></label>
 <p id="count"></p><button>Generate key &amp; PIN</button>
 </form>
-</div>
+<button id="archives" class="panel line" aria-haspopup="dialog">
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v11h16V9M9 13h6"/></svg>
+Archives <span id="archiveCount"></span><span aria-hidden="true">›</span></button>
+<dialog id="archiveDialog" aria-labelledby="archiveTitle">
+<div class="line"><h2 id="archiveTitle">Archives</h2><button class="quiet" id="closeArchives">Close</button></div>
+<div id="archiveList"></div>
+</dialog>
+</div></div>
 <section class="panel"><h2>Active pages</h2><div id="pages"></div></section>
 </div>
 <section id="result" hidden class="panel narrow">
