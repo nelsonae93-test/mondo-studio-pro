@@ -269,7 +269,7 @@ export default async function handler(req,res){
    const {id,key,pin}=data
    const p=pages.find(p=>p.id===id)
    check(p,'Page expired or unavailable.',410)
-   check(!p.disabled,'This link is temporarily disabled.',403)
+   check(!p.disabled,'This link is terminated.',403)
    check(p.until<=Date.now(),'Try again in five minutes.',429)
    if(!same(sign([id,key,pin]),p.proof)){
     p.attempts=(p.attempts+1)%8

@@ -36,7 +36,7 @@ function showInvitationExpiry({expires,disabled}){
  note.style.cssText='margin:16px 0 0;font-size:14px;line-height:1.5'
  $('#login').append(note)
  if(disabled){
-  note.textContent='This link is temporarily disabled.'
+  note.textContent='This link is terminated.'
   return
  }
  const deadline=new Date(expires)
