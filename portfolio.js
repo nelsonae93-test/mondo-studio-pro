@@ -228,11 +228,6 @@ $('#create').onsubmit=run(async()=>{
   show('result')
  }finally{update()}
 })
-$('#copy').onclick=run(async()=>{
- await navigator.clipboard.writeText($('#url').value+'\nAccess key: '+$('#code').value)
- $('#copy').textContent='Copied'
- setTimeout(()=>$('#copy').textContent='Copy link & key',1500)
-})
 $('#done').onclick=run(async()=>{
  const next=await api('library')
  for(const input of document.querySelectorAll('#result input'))input.value=''
@@ -255,9 +250,6 @@ copyNotice.setAttribute('role','status')
 document.body.append(copyNotice)
 let noticeTimer
 
-function pageDetails(line,page){
- const id=page.id
- const url=location.origin+'/portfolio.html?view='+id
  const add=(parent,tag,text='')=>{
   const el=document.createElement(tag)
   el.textContent=text
@@ -281,13 +273,21 @@ function pageDetails(line,page){
   const glyph='<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>'
   let timer
   const b=button(parent,'',async()=>{
-   await navigator.clipboard.writeText(value)
+   await navigator.clipboard.writeText(typeof value==="function"?value():value)
    clearTimeout(timer)
    icon(b,'Copied','<path d="m4 12 5 5L20 6"/>')
    timer=setTimeout(()=>icon(b,title,glyph),1500)
   })
   icon(b,title,glyph)
  }
+
+for(const field of document.querySelectorAll('.share-field input')){
+ copy(field.parentElement,'Copy '+field.labels[0].textContent,()=>field.value)
+}
+
+function pageDetails(line,page){
+ const id=page.id
+ const url=location.origin+'/portfolio.html?view='+id
  const title=add(line,'strong',page.title)
  title.title=page.title
  line.firstChild.replaceWith(title)

@@ -36,12 +36,11 @@
 </div>
 <section id="result" hidden class="panel narrow">
 <h1>Ready to share</h1><p>You can retrieve these details under Active pages. Send the PIN separately.</p>
-<label>Private link<input readonly id="url"></label>
-<label>Access key<input readonly id="code"></label>
-<label>PIN<input readonly id="number"></label>
+<label for="url">Private link</label><div class="share-field"><input readonly id="url"></div>
+<label for="code">Access key</label><div class="share-field"><input readonly id="code"></div>
+<label for="number">PIN</label><div class="share-field"><input readonly id="number"></div>
 <p id="until"></p>
-<button id="copy">Copy link &amp; key</button>
-<a id="open" target="_blank" rel="noopener">Open viewer ↗</a>
+<a id="open" target="_blank" rel="noopener">Open link</a>
 <button id="done" class="quiet">Back to library</button>
 </section>
 <div hidden id="viewer">
