@@ -175,7 +175,7 @@ header img{width:40px}
 #createBundle{background:transparent;color:#5431cc;font-size:15px;margin-top:6px;padding:9px}
 #createBundle:disabled{color:#696579;cursor:default}
 #createBundle:enabled:hover{background:#f5f2ff}
-#bundles{margin-top:20px;max-height:510px;overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}
+#bundles{margin-top:20px;contain:size;min-height:0;overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}
 #bundles article{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-top:1px solid #eee;padding:15px 0}
 #bundles details{flex:1 1 150px;min-width:0}
 #bundles summary{cursor:pointer}
@@ -194,3 +194,10 @@ header img{width:40px}
 .bundle-files label{display:flex;align-items:center;gap:10px;margin:0;padding:10px 4px;overflow-wrap:anywhere;cursor:pointer;font-size:14px}
 .bundle-files label:hover{background:#f7f5ff}
 .bundle-files input{flex:none;width:17px;height:17px;margin:0;accent-color:#603aea}
+
+/* Keep the PDF panel in layout so both tabs share its responsive height. */
+.layout > .panel{display:grid;grid-template-columns:minmax(0,1fr)}
+#pdfPanel,#bundles{grid-area:2 / 1;min-width:0}
+#pdfPanel{min-height:495px}
+#pdfPanel:has(#drop:not([hidden])){min-height:632px}
+#pdfPanel[inert],#pdfControls[inert]{visibility:hidden}
