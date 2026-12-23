@@ -159,3 +159,5 @@ header img{width:40px}
 #pages .row>div>strong>em{flex:none;margin-left:4px}
 #pages .row>button.credential-icon{display:grid;place-items:center;padding:0;flex:none;width:36px;height:36px}
 @media(max-width:390px){#pages .row>div>strong>em{font-size:12px;margin-left:1px}}
+#pageTip{position:fixed;z-index:1100;pointer-events:none;max-width:min(245px,92vw);padding:9px 13px;background:#211e32;color:white;border-radius:10px;box-shadow:0 4px 14px #211e3224;font-size:14px;line-height:1.35;text-align:center}
+#pages .page-links button,#pages .row>button{-webkit-touch-callout:none}

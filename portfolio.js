@@ -386,18 +386,15 @@ function pageDetails(line,page){
   noticeTimer=setTimeout(()=>copyNotice.textContent='',2200)
   clearTimeout(resetIcon)
   link.classList.add('copied')
-  link.title='Link copied'
-  link.setAttribute('aria-label',link.title)
+  link.setAttribute('aria-label','Link copied')
   link.querySelector('path').setAttribute('d','M4 12l5 5L20 6')
   resetIcon=setTimeout(()=>{
    link.classList.remove('copied')
-   link.title='Copy link'
-   link.setAttribute('aria-label',link.title)
+   link.setAttribute('aria-label','Copy link')
    link.querySelector('path').setAttribute('d',chain)
   },1500)
  })
- link.title='Copy link'
- link.setAttribute('aria-label',link.title)
+ link.setAttribute('aria-label','Copy link')
  link.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg>'
  const editPage=button(actions,'',()=>modal.showModal())
  icon(editPage,'View & Edit','<path d="M14 5l5 5M4 20l4.5-1L21 6.5a2.1 2.1 0 0 0 0-3l-.5-.5a2.1 2.1 0 0 0-3 0L5 15.5 4 20Z"/>')
@@ -416,8 +413,13 @@ function pageDetails(line,page){
   add(title,"span",page.title)
   if(page.disabled)add(title,'em',' · Disabled')
   icon(visibility,page.disabled?'Enable link':'Disable link',page.disabled?eye+'<path d="M3 3l18 18"/>':eye)
+  visibility.removeAttribute('title')
  }
  updateVisibility()
+ pageHint(link,()=>page.disabled?'Enable the link before copying it':'Copy the private page link')
+ pageHint(editPage,()=>'View credentials and edit expiry or remarks')
+ pageHint(visibility,()=>page.disabled?'Enable this link for viewers':'Disable this link without archiving it')
+ pageHint(line.nextElementSibling,()=>'Revoke access and move this page to Archives')
  const chain=link.querySelector('path').getAttribute('d')
  const access=add(box,'section')
  modal.onclose=()=>{
@@ -725,3 +727,61 @@ document.addEventListener('fullscreenchange',updateScreen)
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&reader.classList.contains('expanded'))leaveScreen()
 })
+
+const pageTip=add(document.body,'div')
+pageTip.id='pageTip'
+pageTip.hidden=true
+pageTip.setAttribute('role','tooltip')
+let tipOwner,tipTimeout
+function clearPageTip(){
+ clearTimeout(tipTimeout)
+ tipOwner?.removeAttribute('aria-describedby')
+ tipOwner=null
+ pageTip.hidden=true
+}
+function pageHint(control,message){
+ control.removeAttribute('title')
+ let hold,held=false
+ function showTip(){
+  clearPageTip()
+  tipOwner=control
+  pageTip.textContent=message()
+  control.setAttribute('aria-describedby',pageTip.id)
+  pageTip.hidden=false
+  const r=control.getBoundingClientRect()
+  const x=r.left+(r.width-pageTip.offsetWidth)/2
+  const y=r.top-pageTip.offsetHeight-9
+  pageTip.style.left=Math.max(8,Math.min(x,document.documentElement.clientWidth-pageTip.offsetWidth-8))+'px'
+  pageTip.style.top=(y<8?r.bottom+9:y)+'px'
+ }
+ function dismiss(){
+  clearTimeout(hold)
+  if(tipOwner===control)clearPageTip()
+ }
+ control.onpointerenter=e=>{if(e.pointerType==='mouse')hold=setTimeout(showTip,130)}
+ control.onpointerleave=e=>{if(e.pointerType==='mouse')dismiss()}
+ control.onfocus=()=>{if(control.matches(':focus-visible'))showTip()}
+ control.onblur=dismiss
+ control.onpointerdown=e=>{
+  dismiss()
+  held=false
+  if(e.pointerType==='touch')hold=setTimeout(()=>{
+   held=true
+   showTip()
+   tipTimeout=setTimeout(clearPageTip,3000)
+  },450)
+ }
+ control.onpointerup=()=>clearTimeout(hold)
+ control.onpointercancel=dismiss
+ control.oncontextmenu=e=>e.preventDefault()
+ control.addEventListener('click',e=>{
+  if(held&&e.detail){
+   held=false
+   e.preventDefault()
+   e.stopImmediatePropagation()
+  }else dismiss()
+ },true)
+}
+window.addEventListener('scroll',clearPageTip,true)
+window.addEventListener('resize',clearPageTip)
+document.addEventListener('keydown',e=>{if(e.key==='Escape')clearPageTip()})
