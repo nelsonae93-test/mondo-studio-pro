@@ -59,8 +59,8 @@ function reveal({id,vault}){
  cipher.setAuthTag(bytes.subarray(12,28))
  return JSON.parse(Buffer.concat([cipher.update(bytes.subarray(28)),cipher.final()]).toString())
 }
-function summary({id,title,expires,remarks,shareRemarks,vault}){
- return {id,title,expires,remarks,shareRemarks,saved:!!vault}
+function summary({id,title,expires,remarks,shareRemarks,vault,disabled=false}){
+ return {id,title,expires,remarks,shareRemarks,disabled,saved:!!vault}
 }
 const viewerToken=p=>sign(p.version?['view',p.id,p.version]:['view',p.id])
 const chunk=(id,i)=>'studio/pdf/'+id+'/'+i+'.bin'
@@ -140,7 +140,7 @@ export default async function handler(req,res){
   state.pages=state.pages.filter(p=>p.expires>Date.now())
   if(action==='expiry'){
    const page=state.pages.find(p=>p.id===data?.id)
-   return res.json({expires:page?.expires??null})
+   return res.json(page?.disabled?{disabled:true}:{expires:page?.expires??null})
   }
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
@@ -190,14 +190,18 @@ export default async function handler(req,res){
    await save()
    return res.json({id,key,pin,expires})
   }
-  if(['credentials','restore','replace','remarks'].includes(action)){
+  if(['visibility','credentials','restore','replace','remarks'].includes(action)){
    const p=pages.find(page=>page.id===data.id)
    check(p,'Page expired or unavailable.',410)
    if(action==='credentials'){
     check(p.vault,'Original credentials were not saved.',404)
     return res.json(reveal(p))
    }
-   if(action==='remarks'){
+   if(action==='visibility'){
+    check(typeof data.disabled==='boolean','Invalid link state.',400)
+    p.disabled=data.disabled
+    if(p.disabled)p.version=random()
+   }else if(action==='remarks'){
     check(typeof data.remarks==='string'&&data.remarks.length<=2000&&typeof data.shareRemarks==='boolean','Invalid remarks.',400)
     p.remarks=data.remarks.trim()
     p.shareRemarks=data.shareRemarks
@@ -235,6 +239,7 @@ export default async function handler(req,res){
    const {id,key,pin}=data
    const p=pages.find(p=>p.id===id)
    check(p,'Page expired or unavailable.',410)
+   check(!p.disabled,'This link is temporarily disabled.',403)
    check(p.until<=Date.now(),'Try again in five minutes.',429)
    if(!same(sign([id,key,pin]),p.proof)){
     p.attempts=(p.attempts+1)%8
@@ -247,7 +252,7 @@ export default async function handler(req,res){
   if(action==='read'){
    const [id,signature]=token.split('.')
    const p=pages.find(p=>p.id===id)
-   check(p&&signature&&same(signature,viewerToken(p)),'Access ended.',410)
+   check(p&&!p.disabled&&signature&&same(signature,viewerToken(p)),'Access ended.',410)
    const f=file(data.id)
    check(f&&p.ids.includes(f.id)&&Number.isInteger(data.part)&&data.part>=0&&data.part<f.parts)
    const blob=await load(chunk(f.id,data.part))

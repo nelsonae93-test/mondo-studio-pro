@@ -30,11 +30,15 @@ function show(name){
  for(const panel of ['login','owner','result','viewer'])$('#'+panel).hidden=panel!==name
  scrollTo(0,0)
 }
-function showInvitationExpiry({expires}){
+function showInvitationExpiry({expires,disabled}){
  const note=document.createElement('p')
  note.setAttribute('role','status')
  note.style.cssText='margin:16px 0 0;font-size:14px;line-height:1.5'
  $('#login').append(note)
+ if(disabled){
+  note.textContent='This link is temporarily disabled.'
+  return
+ }
  const deadline=new Date(expires)
  const stamp=deadline.toLocaleString(undefined,{dateStyle:'long',timeStyle:'short'})
  function refresh(){
@@ -374,6 +378,21 @@ function pageDetails(line,page){
  link.title='Copy link'
  link.setAttribute('aria-label',link.title)
  link.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg>'
+ const visibility=button(actions,'',async()=>{
+  visibility.disabled=true
+  try{
+   const result=await api('visibility',{id,disabled:!page.disabled})
+   page.disabled=result.pages.find(item=>item.id===id).disabled
+   updateVisibility()
+  }finally{visibility.disabled=false}
+ })
+ function updateVisibility(){
+  link.disabled=!!page.disabled
+  visibility.classList.toggle('paused',!!page.disabled)
+  title.textContent=page.title+(page.disabled?' · Disabled':'')
+  icon(visibility,page.disabled?'Enable link':'Disable link',page.disabled?eye+'<path d="M3 3l18 18"/>':eye)
+ }
+ updateVisibility()
  const chain=link.querySelector('path').getAttribute('d')
  const access=add(box,'section')
  button(line,'View & Edit',()=>{
@@ -389,12 +408,10 @@ function pageDetails(line,page){
  access.className='access'
  let hideCredentials
  if(page.saved){
-  const head=add(access,'section')
-  add(head,'b','Credentials')
   const rows=add(access,'div')
 
   let generation=0
-  const toggle=button(head,'',async()=>{
+  const toggle=button(access,'',async()=>{
    if(rows.childElementCount)return hideCredentials()
    const request=++generation
    toggle.disabled=true
@@ -406,13 +423,13 @@ function pageDetails(line,page){
      add(row,'code',label+' · '+value)
      copy(row,'Copy '+label,value)
     }
-    icon(toggle,'Hide key & PIN',eye+'<path d="M3 3l18 18"/>')
+    toggle.textContent='Hide'
    }finally{toggle.disabled=false}
   })
   hideCredentials=()=>{
    generation++
    rows.replaceChildren()
-   icon(toggle,'Show key & PIN',eye)
+   toggle.textContent='Show key & PIN'
   }
   hideCredentials()
  }else{
