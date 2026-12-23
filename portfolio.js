@@ -60,7 +60,22 @@ if(id){
  $('#login p').textContent='Enter the access key and six-digit PIN from your invitation.'
  $('#login label').firstChild.textContent='Access key'
  $('#pinLabel').hidden=false
- $('#pin').required=true
+ const pin=$('#pin')
+ pin.required=true
+ pin.addEventListener('input',()=>{
+  const clean=pin.value.replace(/\D/g,'').slice(0,6)
+  if(clean!==pin.value){
+   const pos=pin.value.slice(0,pin.selectionStart).replace(/\D/g,'').length
+   pin.value=clean
+   pin.setSelectionRange(pos,pos)
+  }
+ })
+ pin.addEventListener('paste',event=>{
+  event.preventDefault()
+  const room=6-pin.value.length+pin.selectionEnd-pin.selectionStart
+  const digits=event.clipboardData.getData('text').replace(/\D/g,'').slice(0,room)
+  if(digits)pin.setRangeText(digits,pin.selectionStart,pin.selectionEnd,'end')
+ })
  $('#login > button').textContent='View portfolio →'
 }
 $('#login').onsubmit=run(async()=>{
