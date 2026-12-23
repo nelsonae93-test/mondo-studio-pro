@@ -130,6 +130,7 @@ $('#pick').onchange=run(read)
 $('#lock').onclick=()=>location.reload()
 const tomorrow=new Date(Date.now()+86400000)
 $('#expiry').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16)
+const pencilGlyph='<path d="M14 5l5 5M4 20l4.5-1L21 6.5a2.1 2.1 0 0 0 0-3l-.5-.5a2.1 2.1 0 0 0-3 0L5 15.5 4 20Z"/>'
 const trashGlyph='<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>'
 let savingBundle=false
 function showBundles(open){
@@ -150,23 +151,50 @@ $('.library-tabs').onkeydown=e=>{
   showBundles($('#bundles').hidden)
  }
 }
-$('#createBundle').onclick=()=>{
- if(selected.size<2||savingBundle)return
- const ids=[...selected]
+$('#createBundle').onclick=()=>openBundleDialog()
+function openBundleDialog(bundle){
+ if((!bundle&&selected.size<2)||savingBundle)return
+ const ids=new Set(bundle?bundle.ids:selected)
  const dialog=add(document.body,'dialog')
  dialog.id='bundleDialog'
  dialog.setAttribute('aria-labelledby','bundleHeading')
  const form=add(dialog,'form')
- add(form,'h2','Create bundle').id='bundleHeading'
+ add(form,'h2',bundle?'Edit bundle':'Create bundle').id='bundleHeading'
  const input=add(add(form,'label','Bundle name'),'input')
  input.required=true
  input.maxLength=100
+ input.value=bundle?.name||''
+ const names=new Map(library.files.map(f=>[f.id,f.name]))
+ let count
+ if(bundle){
+  count=add(form,'p')
+  count.setAttribute('aria-live','polite')
+  const list=add(form,'div')
+  list.className='bundle-files'
+  for(const id of new Set([...ids,...names.keys()])){
+   const label=add(list,'label')
+   const box=add(label,'input')
+   box.type='checkbox'
+   box.checked=ids.has(id)
+   label.append(names.get(id)||'Unavailable PDF')
+   box.onchange=()=>{
+    if(box.checked)ids.add(id)
+    else ids.delete(id)
+    validate()
+   }
+  }
+ }
  const controls=add(form,'div')
  controls.className='line'
  const cancel=button(controls,'Cancel',()=>dialog.close())
  const save=add(controls,'button','Save')
- save.disabled=true
- input.oninput=()=>{save.disabled=!input.value.trim()}
+ function validate(){
+  const missing=[...ids].some(id=>!names.has(id))
+  if(count)count.textContent=missing?'Uncheck unavailable PDFs to save.':ids.size+' selected · Choose at least 2 PDFs'
+  save.disabled=savingBundle||!input.value.trim()||ids.size<2||missing
+ }
+ input.oninput=validate
+ validate()
  dialog.oncancel=e=>{if(savingBundle)e.preventDefault()}
  dialog.onclose=()=>{
   if(dialog.contains($('#error')))$('main').append($('#error'))
@@ -174,17 +202,20 @@ $('#createBundle').onclick=()=>{
  }
  form.onsubmit=run(async()=>{
   const name=input.value.trim()
-  if(!name||savingBundle)return
+  if(save.disabled||savingBundle)return
+  form.inert=true
   savingBundle=cancel.disabled=save.disabled=input.disabled=true
   update()
   try{
-   const data=await api('createBundle',{ids,name})
+   const data=await api(bundle?'editBundle':'createBundle',{id:bundle?.id,ids:[...ids],name})
    dialog.close()
    render(data)
    showBundles(true)
-   $('#bundles').scrollTop=0
+   if(!bundle)$('#bundles').scrollTop=0
+   else document.querySelectorAll('#bundles details')[data.bundles.findIndex(b=>b.id===bundle.id)].open=true
    $('#bundleTab').scrollIntoView({block:'nearest'})
   }finally{
+   form.inert=false
    savingBundle=cancel.disabled=save.disabled=input.disabled=false
    update()
   }
@@ -209,6 +240,8 @@ function renderBundles(data){
   const list=add(details,'ul')
   for(const id of bundle.ids)add(list,'li',names.get(id)||'Unavailable PDF')
   if(data.role!=='admin')continue
+  const edit=button(item,'',()=>openBundleDialog(bundle))
+  icon(edit,'Edit bundle '+bundle.name,pencilGlyph)
   button(item,'Use',()=>{
    selected=new Set(bundle.ids)
    showBundles(false)
@@ -497,7 +530,7 @@ function pageDetails(line,page){
  link.setAttribute('aria-label','Copy link')
  link.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg>'
  const editPage=button(actions,'',()=>modal.showModal())
- icon(editPage,'View & Edit','<path d="M14 5l5 5M4 20l4.5-1L21 6.5a2.1 2.1 0 0 0 0-3l-.5-.5a2.1 2.1 0 0 0-3 0L5 15.5 4 20Z"/>')
+ icon(editPage,'View & Edit',pencilGlyph)
  const visibility=button(actions,'',async()=>{
   visibility.disabled=true
   try{

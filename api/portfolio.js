@@ -184,10 +184,18 @@ export default async function handler(req,res){
    await save()
    return res.json({id,role,files,bundles,deletedFiles,archives:archivedPages(),pages:pages.map(summary)})
   }
-  if(action==='createBundle'){
+  if(action==='createBundle'||action==='editBundle'){
    const {ids,name=''}=data
    check(Array.isArray(ids)&&ids.length>=2&&new Set(ids).size===ids.length&&ids.every(file),'Select at least two available PDFs.',400)
    check(typeof name==='string'&&name.length<=100,'Invalid bundle name.',400)
+   if(action==='editBundle'){
+    const bundle=bundles.find(b=>b.id===data.id)
+    check(bundle,'Bundle not found.',404)
+    check(name.trim(),'Enter a bundle name.',400)
+    Object.assign(bundle,{name:name.trim(),ids})
+    await save()
+    return library()
+   }
    let number=bundles.length+1
    while(bundles.some(b=>b.name==='Bundle '+number))number++
    bundles.unshift({id:random(),name:name.trim()||'Bundle '+number,ids})
