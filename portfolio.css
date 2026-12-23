@@ -71,3 +71,8 @@ textarea{display:block;font:inherit;font-weight:400;width:100%;margin-top:7px;pa
 #pages dialog .editor{width:100%}
 #pages .page-links button{display:grid;place-items:center;width:36px;height:36px;padding:0}
 #pages .page-links .copied{background:#dcf6e9;color:#126641}
+#pages dialog .access{width:100%}
+#pages dialog .access section{justify-content:space-between;flex-wrap:nowrap;padding:3px 0}
+#pages dialog .access code{min-width:0;overflow-wrap:anywhere}
+#pages dialog .credential-icon{display:grid;place-items:center;padding:0;flex:none;width:36px;height:36px}
+#pages dialog .credential-icon[aria-label="Copied"]{color:#126641;background:#dcf6e9}

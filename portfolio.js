@@ -263,12 +263,22 @@ function pageDetails(line,page){
   b.onclick=run(fn)
   return b
  }
+ function icon(control,label,content){
+  control.classList.add('credential-icon')
+  control.title=label
+  control.setAttribute('aria-label',label)
+  control.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round">'+content+'</svg>'
+ }
  function copy(parent,title,value){
-  const b=button(parent,title,async()=>{
+  const glyph='<rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2"/>'
+  let timer
+  const b=button(parent,'',async()=>{
    await navigator.clipboard.writeText(value)
-   b.textContent='Copied'
-   setTimeout(()=>b.textContent=title,1500)
+   clearTimeout(timer)
+   icon(b,'Copied','<path d="m4 12 5 5L20 6"/>')
+   timer=setTimeout(()=>icon(b,title,glyph),1500)
   })
+  icon(b,title,glyph)
  }
  const title=add(line,'strong',page.title)
  title.title=page.title
@@ -308,32 +318,40 @@ function pageDetails(line,page){
 
  })
  modal.onclose=()=>{
-  if(access.dataset.shown)box.querySelector(':scope > button').click()
+  hideCredentials?.()
   for(const input of access.querySelectorAll('input'))input.value=''
   box.querySelector('.editor button:last-child')?.click()
  }
 
  access.className='access'
+ let hideCredentials
  if(page.saved){
-  const toggle=button(box,'Show key & PIN',async()=>{
-   if(access.dataset.shown){
-    access.textContent='Access key and PIN hidden'
-    delete access.dataset.shown
-    toggle.textContent='Show key & PIN'
-    return
-   }
-   const {key,pin}=await api('credentials',{id})
-   if(!modal.open)return
-   access.replaceChildren()
-   access.dataset.shown='yes'
-   for(const [label,value] of [['Key',key],['PIN',pin]]){
-    const row=add(access,'section')
-    add(row,'code',label+' · '+value)
-    copy(row,'Copy '+label,value)
-   }
-   toggle.textContent='Hide'
+  const head=add(access,'section')
+  add(head,'b','Credentials')
+  const rows=add(access,'div')
+  const eye='<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+  let generation=0
+  const toggle=button(head,'',async()=>{
+   if(rows.childElementCount)return hideCredentials()
+   const request=++generation
+   toggle.disabled=true
+   try{
+    const {key,pin}=await api('credentials',{id})
+    if(!modal.open||request!==generation)return
+    for(const [label,value] of [['Key',key],['PIN',pin]]){
+     const row=add(rows,'section')
+     add(row,'code',label+' · '+value)
+     copy(row,'Copy '+label,value)
+    }
+    icon(toggle,'Hide key & PIN',eye+'<path d="M3 3l18 18"/>')
+   }finally{toggle.disabled=false}
   })
-  access.textContent='Access key and PIN hidden'
+  hideCredentials=()=>{
+   generation++
+   rows.replaceChildren()
+   icon(toggle,'Show key & PIN',eye)
+  }
+  hideCredentials()
  }else{
   const old=add(access,'details')
   add(old,'summary','Save original key & PIN')
