@@ -154,3 +154,8 @@ header img{width:40px}
 #archiveList h3{margin:22px 0 12px;font-size:17px}
 #archiveList article>button{margin-top:8px}
 #archiveDialog{max-height:82dvh;overflow-y:auto}
+#pages .row>div>strong{display:flex;align-items:center;min-width:0;max-width:100%}
+#pages .row>div>strong>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;color:inherit;font:inherit;margin:0}
+#pages .row>div>strong>em{flex:none;margin-left:4px}
+#pages .row>button.credential-icon{display:grid;place-items:center;padding:0;flex:none;width:36px;height:36px}
+@media(max-width:390px){#pages .row>div>strong>em{font-size:12px;margin-left:1px}}

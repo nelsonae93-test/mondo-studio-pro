@@ -70,6 +70,17 @@ function launch(apps){
 const grid = document.querySelector('#grid')
 const search = document.querySelector('input[type=search]')
 const dialog = document.querySelector('dialog')
+const portalUrl='https://mondo-studio-pro.vercel.app/#'
+apps.push({
+ name:'Website Portal',colors:['#ffe0e2','#ff7772','#d40735'],
+ icon:`<g transform="rotate(-9 60 60)">
+ <rect x="12" y="19" width="96" height="82" rx="16" stroke="#fff8"/>
+ <path d="M13 41h94" stroke="white" stroke-opacity=".6"/>
+ <g fill="white"><circle cx="25" cy="31" r="3"/><circle cx="35" cy="31" r="3"/><circle cx="45" cy="31" r="3"/></g>
+ <g fill="none" stroke="white" stroke-width="3.5"><circle cx="60" cy="70" r="22"/><ellipse cx="60" cy="70" rx="10" ry="22"/><path d="M38 70h44"/></g></g>
+ <path d="M78 75l32 14-14 5-6 14Z" stroke="#e32b44" stroke-width="3" stroke-linejoin="round" fill="white"/>`
+})
+document.querySelector('small').textContent=apps.length
 apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
   const card = document.createElement('button')
   card.className = 'card'
@@ -84,6 +95,7 @@ apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
     </span>
     <strong>${name}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5h13v13"/></svg></strong>`
   card.onclick = () => {
+    if(name==='Website Portal')return window.open(portalUrl,'_blank','noopener,noreferrer')
     if (i === 0) return location.assign(location.hostname.startsWith('nelsonae93-test-mondo-studio-pro') ? 'https://mondo-studio-pro.vercel.app/portfolio.html' : '/portfolio.html')
     document.querySelector('#title').textContent = name
     document.querySelector('#tool').textContent = 'Coming soon'

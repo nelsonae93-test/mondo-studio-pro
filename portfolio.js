@@ -148,7 +148,7 @@ function row(parent,label,note,action,fn){
  text.append(span)
  const button=document.createElement('button')
  button.className='quiet'
- button.textContent=action
+ icon(button,parent==='#files'?'Move '+label+' to Archives':'Revoke '+label+' and move to Archives','<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>')
  button.onclick=run(async()=>{
   if(confirm(parent==='#files'?'Move “'+label+'” to Deleted PDFs in Archives?':action+' “'+label+'”?'))await fn()
  })
@@ -226,7 +226,6 @@ function render(data){
    selected.delete(f.id)
    render(next)
   })
-  if(text.nextElementSibling)icon(text.nextElementSibling,'Move '+f.name+' to Archives','<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>')
   const info=document.createElement('div')
   info.append(...text.childNodes)
   const cover=document.createElement('div')
@@ -413,7 +412,8 @@ function pageDetails(line,page){
  function updateVisibility(){
   link.disabled=!!page.disabled
   visibility.classList.toggle('paused',!!page.disabled)
-  title.textContent=page.title
+  title.replaceChildren()
+  add(title,"span",page.title)
   if(page.disabled)add(title,'em',' · Disabled')
   icon(visibility,page.disabled?'Enable link':'Disable link',page.disabled?eye+'<path d="M3 3l18 18"/>':eye)
  }
