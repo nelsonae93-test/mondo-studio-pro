@@ -321,8 +321,14 @@ const pageHeight=new ResizeObserver(()=>{
  if(pages.firstElementChild)pages.style.maxHeight=pages.firstElementChild.offsetHeight*10+'px'
 })
 const mobileLayout=matchMedia('(max-width:740px)')
+$('#toggleLibrary').onclick=()=>{
+ const panels=$('#libraryPanels')
+ panels.hidden=!panels.hidden
+ $('#toggleLibrary').setAttribute('aria-expanded',String(!panels.hidden))
+ positionArchive()
+}
 function positionArchive(){
- const parent=mobileLayout.matches?$('#owner'):$('.side')
+ const parent=mobileLayout.matches||$('#libraryPanels').hidden?$('#owner'):$('.side')
  parent.append($('#archives'))
 }
 positionArchive()

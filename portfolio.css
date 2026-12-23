@@ -201,3 +201,13 @@ header img{width:40px}
 #pdfPanel{min-height:495px}
 #pdfPanel:has(#drop:not([hidden])){min-height:632px}
 #pdfPanel[inert],#pdfControls[inert]{visibility:hidden}
+
+body:has(#owner[hidden]) header :is(a,#logout){display:none}
+#logout{font-size:15px;letter-spacing:0;font-weight:550}
+#toggleLibrary{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0}
+#toggleLibrary[aria-expanded=false] svg{transform:rotate(-90deg)}
+@media(prefers-reduced-motion:no-preference){#toggleLibrary svg{transition:transform .18s ease}}
+@media(max-width:480px){
+ header{flex-wrap:wrap}
+ #logout{font-size:13px}
+}

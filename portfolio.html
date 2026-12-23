@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <title>Mondo Portfolio</title>
 <link rel="stylesheet" href="portfolio.css">
-<header><img src="portfolio.svg" alt="">Mondo Portfolio<a href="/">Studio home</a></header>
+<header><img src="portfolio.svg" alt="">Mondo Portfolio<a href="/">Home</a><button class="quiet" id="logout">Sign out</button></header>
 <main>
 <form hidden id="login" class="panel narrow">
 <div class="badge">M</div>
@@ -16,8 +16,10 @@
 <button>View portfolio →</button>
 </form>
 <div hidden id="owner">
-<div class="line"><h1>Portfolio library</h1><button class="quiet" id="logout">Sign out</button></div>
-<div class="layout">
+<div class="line"><h1>Portfolio library</h1><button class="quiet" id="toggleLibrary" aria-controls="libraryPanels" aria-expanded="true" aria-label="Portfolio library panels">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+</button></div>
+<div class="layout" id="libraryPanels">
 <section class="panel">
 <div class="line library-heading"><div class="library-tabs" role="tablist" aria-label="Library">
 <button id="portfolioTab" role="tab" aria-selected="true" aria-controls="pdfPanel">Portfolio</button>
