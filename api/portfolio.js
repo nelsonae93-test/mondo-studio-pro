@@ -1,4 +1,4 @@
-import {get,put,del} from '@vercel/blob'
+import {get,put,del,head} from '@vercel/blob'
 import {createCipheriv,createDecipheriv,randomBytes,randomInt,createHmac,timingSafeEqual} from 'node:crypto'
 
 const apps = [
@@ -70,6 +70,19 @@ function check(ok,message='Access denied.',status=403){
 async function load(path){
  return get(path,{...options,useCache:false})
 }
+// A delivery ETag can differ from the stored object's version.
+// Re-read after HEAD and only retry if the original snapshot still matches.
+const conflict=e=>/ETag mismatch|precondition failed/i.test(e.message)
+async function writeJSON(path,snapshot,value){
+ const json=JSON.stringify(value)
+ const config={...options,contentType:'application/json'}
+ if(snapshot===null)return put(path,json,config)
+ const version=await head(path)
+ check(version.etag,'Storage version unavailable. Please retry.',503)
+ const latest=await load(path)
+ check(latest&&await new Response(latest.stream).text()===snapshot,'Data changed. Refresh before saving again.',409)
+ return put(path,json,{...config,allowOverwrite:true,ifMatch:version.etag})
+}
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
@@ -100,11 +113,11 @@ export default async function handler(req,res){
      const path='studio/sign-in.json'
      const previous=await load(path)
      const now=Date.now()
-     const recent=previous?(await new Response(previous.stream).json()).filter(time=>time>now-900000):[]
+     const original=previous?await new Response(previous.stream).text():null
+     const recent=previous?JSON.parse(original).filter(time=>time>now-900000):[]
      check(recent.length<10,'Too many attempts. Try again in 15 minutes.',429)
      if(!same(req.body.key,pin)){
-      await put(path,JSON.stringify([...recent,now]),{...options,
-       ...(previous?{allowOverwrite:true,ifMatch:previous.blob.etag}:{})})
+      await writeJSON(path,original,[...recent,now])
       check(false,'Incorrect PIN. Try again.')
      }
     }
@@ -122,12 +135,12 @@ export default async function handler(req,res){
   const input=req.body
   const data=action==='upload'?{}:typeof input==='string'?JSON.parse(input):input
   const source=await load(index)
-  const state=source?await new Response(source.stream).json():{files:[],pages:[]}
+  const snapshot=source?await new Response(source.stream).text():null
+  const state=source?JSON.parse(snapshot):{files:[],pages:[]}
   state.pages=state.pages.filter(p=>p.expires>Date.now())
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
-  const save=()=>put(index,JSON.stringify(state),{...options,contentType:'application/json',
-   ...(source?{allowOverwrite:true,ifMatch:source.blob.etag}:{})})
+  const save=()=>writeJSON(index,snapshot,state)
   const library=()=>res.json({role,files,pages:role!=='admin'?[]:state.pages.map(summary)})
   if(action==='library')return library()
   if(action==='thumbnail'){
@@ -240,7 +253,8 @@ export default async function handler(req,res){
   }
   check(false,'Unknown request.',400)
  }catch(e){
-  if(!e.status)console.error(e.name,e.message?.slice(0,160))
+  if(conflict(e))return res.status(409).json({error:'Storage changed while saving. Please try again.'})
+  if(!e.status)console.error(req.query.action,e.name,e.message?.slice(0,160))
   res.status(e.status||500).json({error:e.status?e.message:'Storage request failed. Refresh and try again.'})
  }
 }
