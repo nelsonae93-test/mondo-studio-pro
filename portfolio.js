@@ -22,7 +22,7 @@ async function api(action,data={}){
  })
  if(response.status===401&&!id){location.replace('/');throw Error('Sign in again.')}
  if(!response.ok)throw Error((await response.json()).error)
- return action.startsWith('read')?response.blob():response.json()
+ return (action==='thumbnail'||action.startsWith('read'))?response.blob():response.json()
 }
 function show(name){
  for(const panel of ['login','owner','result','viewer'])$('#'+panel).hidden=panel!==name
@@ -44,6 +44,8 @@ $('#login').onsubmit=run(async()=>{
   const page=await api('unlock',{id,key:key.toUpperCase(),pin:$('#pin').value})
   token=page.ticket
   $('#heading').textContent=page.title
+  $('#viewerNote').textContent=page.remarks||''
+  $('#viewerNote').hidden=!page.remarks
   $('#expires').textContent='Access expires '+date(page.expires)
   for(const f of page.files){
    const option=new Option(f.name,f.id)
@@ -108,7 +110,24 @@ function row(parent,label,note,action,fn){
  $(parent).append(box)
  return text
 }
+const covers=new Map()
+const visible=new IntersectionObserver(entries=>{
+ for(const entry of entries){
+  if(!entry.isIntersecting)continue
+  const box=entry.target
+  visible.unobserve(box)
+  const id=box.dataset.file
+  if(!covers.has(id))covers.set(id,api('thumbnail',{id}).then(blob=>URL.createObjectURL(blob)))
+  covers.get(id).then(url=>{
+   const img=new Image()
+   img.alt=''
+   img.src=url
+   box.replaceChildren(img)
+  }).catch(()=>{covers.delete(id);box.title='Preview unavailable'})
+ }
+})
 function render(data){
+ visible.disconnect()
  library=data
  $('#create').hidden=data.role!=='admin'
  $('#all').hidden=data.role!=='admin'
@@ -126,13 +145,29 @@ function render(data){
    selected.delete(f.id)
    render(next)
   })
+  const info=document.createElement('div')
+  info.append(...text.childNodes)
+  const cover=document.createElement('div')
+  cover.className='cover'
+  cover.dataset.file=f.id
+  cover.textContent='PDF'
+  text.append(cover,info)
+  visible.observe(cover)
   const input=document.createElement('input')
   input.type='checkbox'
   input.checked=selected.has(f.id)
   input.onchange=()=>{input.checked?selected.add(f.id):selected.delete(f.id);update()}
   if(data.role==='admin')text.prepend(input)
  }
- for(const p of data.pages)row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
+ for(const p of data.pages){
+  const line=row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
+  if(p.remarks){
+   const note=document.createElement('span')
+   note.className='note'
+   note.textContent=(p.shareRemarks?'Shared with viewers':'Admin only')+' · '+p.remarks
+   line.append(note)
+  }
+ }
  update()
 }
 $('#all').onclick=()=>{
@@ -165,7 +200,7 @@ $('#drop').ondrop=run(e=>upload([...e.dataTransfer.files]))
 $('#create').onsubmit=run(async()=>{
  $('#create button').disabled=true
  try{
-  const p=await api('create',{title:$('#name').value.trim(),expires:+new Date($('#expiry').value),ids:[...selected]})
+  const p=await api('create',{title:$('#name').value.trim(),remarks:$('#remarks').value.trim(),shareRemarks:$('#shareRemarks').checked,expires:+new Date($('#expiry').value),ids:[...selected]})
   $('#url').value=$('#open').href=location.origin+'/portfolio.html?view='+p.id
   $('#code').value=p.key
   $('#number').value=p.pin
@@ -183,6 +218,8 @@ $('#done').onclick=run(async()=>{
  for(const input of document.querySelectorAll('#result input'))input.value=''
  selected.clear()
  $('#name').value=''
+ $('#remarks').value=''
+ $('#shareRemarks').checked=false
  render(next)
  show('owner')
 })

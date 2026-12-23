@@ -26,6 +26,8 @@
 <form id="create" class="panel">
 <h2>Private page</h2>
 <label>Page title<input id="name" required maxlength="100" placeholder="Client presentation"></label>
+<label>Remarks (optional)<textarea id="remarks" maxlength="2000" rows="3" placeholder="Add notes about this portfolio"></textarea></label>
+<label class="sharing"><input type="checkbox" id="shareRemarks">Show remarks to invited viewers</label>
 <label>Expires at · local time<input type="datetime-local" required id="expiry"></label>
 <p id="count"></p><button>Generate key &amp; PIN</button>
 </form>
@@ -43,7 +45,7 @@
 <button id="done" class="quiet">Back to library</button>
 </section>
 <div hidden id="viewer">
-<h1 id="heading"></h1><p id="expires"></p>
+<h1 id="heading"></h1><p class="note" hidden id="viewerNote"></p><p id="expires"></p>
 <div class="line"><select aria-label="Choose PDF" id="pick"></select><button class="quiet" id="lock">Lock</button></div>
 <iframe title="Portfolio PDF"></iframe>
 </div>

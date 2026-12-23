@@ -98,7 +98,7 @@ export default async function handler(req,res){
    check(session&&Number(session[2])>Date.now()&&same(session[3],signature(session[1],session[2])),'Sign in to Mondo Studio.',401)
    role=session[1]
    if(action==='session')return res.json({apps,role,remaining:Number(session[2])-Date.now()})
-   check(role==='admin'||action==='library','Super admin access required.')
+   check(role==='admin'||action==='library'||action==='thumbnail','Super admin access required.')
   }
   const input=req.body
   const data=action==='upload'?{}:typeof input==='string'?JSON.parse(input):input
@@ -109,8 +109,26 @@ export default async function handler(req,res){
   const file=id=>files.find(f=>f.id===id)
   const save=()=>put(index,JSON.stringify(state),{...options,contentType:'application/json',
    ...(source?{allowOverwrite:true,ifMatch:source.blob.etag}:{})})
-  const library=()=>res.json({role,files,pages:role!=='admin'?[]:state.pages.map(({id,title,expires})=>({id,title,expires}))})
+  const library=()=>res.json({role,files,pages:role!=='admin'?[]:state.pages.map(({id,title,expires,remarks,shareRemarks})=>({id,title,expires,remarks,shareRemarks}))})
   if(action==='library')return library()
+  if(action==='thumbnail'){
+   const f=file(data.id)
+   check(f,'Missing PDF.',404)
+   const path=coverPath(f.id)
+   const cached=await load(path)
+   let image
+   if(cached)image=Buffer.from(await new Response(cached.stream).arrayBuffer())
+   else{
+    const blocks=await Promise.all(Array.from({length:f.parts},async(_,i)=>{
+     const block=await load(chunk(f.id,i))
+     return Buffer.from(await new Response(block.stream).arrayBuffer())
+    }))
+    image=await firstPage(Buffer.concat(blocks))
+    await put(path,image,{...options,contentType:'image/jpeg',allowOverwrite:true})
+   }
+   res.setHeader('Content-Type','image/jpeg')
+   return res.end(image)
+  }
   if(action==='upload'){
    const {id,name}=req.query
    const part=Number(req.query.part),size=Number(req.query.size)
@@ -124,14 +142,15 @@ export default async function handler(req,res){
    if(part<parts-1)return res.json({part})
    files.unshift({id,name,size,parts})
    await save()
-   return res.json({id,role,files,pages:pages.map(({id,title,expires})=>({id,title,expires}))})
+   return res.json({id,role,files,pages:pages.map(({id,title,expires,remarks,shareRemarks})=>({id,title,expires,remarks,shareRemarks}))})
   }
   if(action==='create'){
-   const {ids,title,expires}=data
+   const {ids,title,expires,remarks='',shareRemarks=false}=data
+   check(typeof remarks==='string'&&remarks.length<=2000&&typeof shareRemarks==='boolean','Invalid remarks.',400)
    check(typeof title==='string'&&title.trim()&&title.length<=100&&Number.isSafeInteger(expires)&&expires>Date.now()&&expires<=Date.now()+365*86400000,'Choose a title and a future expiry within one year.',400)
    check(Array.isArray(ids)&&ids.length&&ids.every(file),'Select PDFs first.',400)
    const id=random(),key=randomBytes(12).toString('hex').toUpperCase().match(/..../g).join('-'),pin=String(randomInt(1000000)).padStart(6,'0')
-   pages.unshift({id,title,ids,expires,proof:sign([id,key,pin]),attempts:0,until:0})
+   pages.unshift({id,title,ids,expires,remarks:remarks.trim(),shareRemarks,proof:sign([id,key,pin]),attempts:0,until:0})
    await save()
    return res.json({id,key,pin,expires})
   }
@@ -145,7 +164,7 @@ export default async function handler(req,res){
    check(f&&!pages.some(p=>p.ids.includes(f.id)),'Revoke active pages containing this PDF first.',409)
    files.splice(files.indexOf(f),1)
    await save()
-   await del(Array.from({length:f.parts},(_,i)=>chunk(f.id,i)))
+   await del([coverPath(f.id),...Array.from({length:f.parts},(_,i)=>chunk(f.id,i))])
    return library()
   }
   if(action==='unlock'){
@@ -159,7 +178,7 @@ export default async function handler(req,res){
     await save()
     check(false,'Incorrect access key or PIN.')
    }
-   return res.json({ticket:id+'.'+sign(['view',id]),expires:p.expires,title:p.title,files:p.ids.map(file)})
+   return res.json({ticket:id+'.'+sign(['view',id]),expires:p.expires,title:p.title,remarks:p.shareRemarks?p.remarks:'',files:p.ids.map(file)})
   }
   if(action==='read'){
    const [id,signature]=token.split('.')
@@ -177,4 +196,21 @@ export default async function handler(req,res){
   if(!e.status)console.error(e.name,e.message?.slice(0,160))
   res.status(e.status||500).json({error:e.status?e.message:'Storage request failed. Refresh and try again.'})
  }
+}
+
+const coverPath=id=>'studio/covers/'+id+'.jpg'
+async function firstPage(bytes){
+ const {createCanvas}=await import('@napi-rs/canvas')
+ const {getDocument}=await import('pdfjs-dist/legacy/build/pdf.mjs')
+ globalThis.pdfjsWorker??=await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
+ const task=getDocument({data:new Uint8Array(bytes),isEvalSupported:false,useSystemFonts:true})
+ try{
+  const doc=await task.promise
+  const page=await doc.getPage(1)
+  const size=page.getViewport({scale:1})
+  const viewport=page.getViewport({scale:256/Math.max(size.width,size.height)})
+  const canvas=createCanvas(Math.ceil(viewport.width),Math.ceil(viewport.height))
+  await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise
+  return canvas.toBuffer('image/jpeg',88)
+ }finally{await task.destroy()}
 }
