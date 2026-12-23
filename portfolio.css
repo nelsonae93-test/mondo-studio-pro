@@ -203,19 +203,15 @@ header img{width:40px}
 #pdfPanel[inert],#pdfControls[inert]{visibility:hidden}
 
 body:has(#owner[hidden]) header :is(a,#logout){display:none}
-#logout{font-size:15px;letter-spacing:0;font-weight:550}
+#logout{display:grid;place-items:center;width:40px;height:40px;padding:0;flex:none}
 #toggleLibrary{display:grid;place-items:center;flex:none;width:44px;height:44px;padding:0}
 #toggleLibrary[aria-expanded=false] svg{transform:rotate(-90deg)}
 @media(prefers-reduced-motion:no-preference){#toggleLibrary svg{transition:transform .18s ease}}
 @media(max-width:480px){
  header{flex-wrap:wrap}
- #logout{font-size:13px}
 }
 #files label > div > span{color:#805ac7}
-#logout svg{display:none}
 @media(max-width:740px){
- #logout{display:grid;place-items:center;font-size:0;width:40px;height:40px;padding:0;flex:none}
- #logout svg{display:block}
  #files .row{position:relative}
  #files .row label{display:flex;flex-wrap:wrap;flex:1 1 100%}
  #files label .cover{flex:0 0 110px}
