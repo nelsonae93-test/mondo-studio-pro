@@ -130,6 +130,7 @@ $('#pick').onchange=run(read)
 $('#lock').onclick=()=>location.reload()
 const tomorrow=new Date(Date.now()+86400000)
 $('#expiry').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16)
+const trashGlyph='<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>'
 let savingBundle=false
 function showBundles(open){
  $('#pdfControls').hidden=$('#pdfPanel').hidden=open
@@ -149,17 +150,48 @@ $('.library-tabs').onkeydown=e=>{
   showBundles($('#bundles').hidden)
  }
 }
-$('#createBundle').onclick=run(async()=>{
+$('#createBundle').onclick=()=>{
  if(selected.size<2||savingBundle)return
- savingBundle=true
- update()
- try{
-  render(await api('createBundle',{ids:[...selected],name:$('#name').value.trim()}))
-  showBundles(true)
-  $('#bundles').scrollTop=0
-  $('#bundleTab').scrollIntoView({block:'nearest'})
- }finally{savingBundle=false;update()}
-})
+ const ids=[...selected]
+ const dialog=add(document.body,'dialog')
+ dialog.id='bundleDialog'
+ dialog.setAttribute('aria-labelledby','bundleHeading')
+ const form=add(dialog,'form')
+ add(form,'h2','Create bundle').id='bundleHeading'
+ const input=add(add(form,'label','Bundle name'),'input')
+ input.required=true
+ input.maxLength=100
+ const controls=add(form,'div')
+ controls.className='line'
+ const cancel=button(controls,'Cancel',()=>dialog.close())
+ const save=add(controls,'button','Save')
+ save.disabled=true
+ input.oninput=()=>{save.disabled=!input.value.trim()}
+ dialog.oncancel=e=>{if(savingBundle)e.preventDefault()}
+ dialog.onclose=()=>{
+  if(dialog.contains($('#error')))$('main').append($('#error'))
+  dialog.remove()
+ }
+ form.onsubmit=run(async()=>{
+  const name=input.value.trim()
+  if(!name||savingBundle)return
+  savingBundle=cancel.disabled=save.disabled=input.disabled=true
+  update()
+  try{
+   const data=await api('createBundle',{ids,name})
+   dialog.close()
+   render(data)
+   showBundles(true)
+   $('#bundles').scrollTop=0
+   $('#bundleTab').scrollIntoView({block:'nearest'})
+  }finally{
+   savingBundle=cancel.disabled=save.disabled=input.disabled=false
+   update()
+  }
+ })
+ dialog.showModal()
+ input.focus()
+}
 function renderBundles(data){
  const panel=$('#bundles')
  panel.replaceChildren()
@@ -177,15 +209,16 @@ function renderBundles(data){
   const list=add(details,'ul')
   for(const id of bundle.ids)add(list,'li',names.get(id)||'Unavailable PDF')
   if(data.role!=='admin')continue
-  button(item,'Use bundle',()=>{
+  button(item,'Use',()=>{
    selected=new Set(bundle.ids)
    showBundles(false)
    render(library)
   }).disabled=missing
-  button(item,'Remove',async()=>{
+  const remove=button(item,'',async()=>{
    if(confirm('Remove “'+bundle.name+'” from Bundles? The PDFs will stay in Portfolio.'))
     render(await api('removeBundle',{id:bundle.id}))
   })
+  icon(remove,'Remove bundle '+bundle.name,trashGlyph)
  }
 }
 function update(){
@@ -212,7 +245,7 @@ function row(parent,label,note,action,fn,file){
   button.setAttribute('aria-haspopup','dialog')
   button.onclick=()=>openFileMenu(button,file,fn)
  }else{
-  icon(button,'Revoke '+label+' and move to Archives','<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>')
+  icon(button,'Revoke '+label+' and move to Archives',trashGlyph)
   button.onclick=run(async()=>{
    if(confirm(action+' “'+label+'”?'))await fn()
   })

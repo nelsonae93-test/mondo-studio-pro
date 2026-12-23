@@ -161,12 +161,12 @@ header img{width:40px}
 @media(max-width:390px){#pages .row>div>strong>em{font-size:12px;margin-left:1px}}
 #pageTip{position:fixed;z-index:1100;pointer-events:none;max-width:min(245px,92vw);padding:9px 13px;background:#211e32;color:white;border-radius:10px;box-shadow:0 4px 14px #211e3224;font-size:14px;line-height:1.35;text-align:center}
 #pages .page-links button,#pages .row>button{-webkit-touch-callout:none}
-#fileMenu{position:fixed;inset:auto;margin:0;padding:6px;width:154px;border:1px solid #e8e6ee;border-radius:14px;box-shadow:0 8px 32px #211e3224;color:#191820}
+#fileMenu,#bundleDialog{position:fixed;inset:auto;margin:0;padding:6px;width:154px;border:1px solid #e8e6ee;border-radius:14px;box-shadow:0 8px 32px #211e3224;color:#191820}
 #fileMenu::backdrop{background:transparent}
 #fileMenu>button{display:block;width:100%;text-align:left;background:white;color:inherit;padding:11px 14px}
 #fileMenu>button.delete-file{color:#b42140}
-#fileMenu.renaming{inset:0;margin:auto;width:min(420px,92vw);padding:24px}
-#fileMenu.renaming::backdrop{background:#17122b55;backdrop-filter:blur(4px)}
+:is(#fileMenu.renaming,#bundleDialog){inset:0;margin:auto;width:min(420px,92vw);padding:24px}
+:is(#fileMenu.renaming,#bundleDialog)::backdrop{background:#17122b55;backdrop-filter:blur(4px)}
 
 .library-tabs{display:flex;gap:20px}
 .library-tabs button{background:transparent;color:#716e80;font-size:21px;letter-spacing:-.04em;padding:8px 0;border-radius:0;border-bottom:2px solid transparent}
@@ -181,6 +181,8 @@ header img{width:40px}
 #bundles small,#bundles ul,#bundles p{color:#696579}
 #bundles ul{padding-left:20px;font-size:14px;line-height:1.6}
 #bundles button{font-size:14px;padding:9px}
-#bundles button:last-child{background:transparent;color:#b51e37}
-#fileMenu.renaming .line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-#fileMenu.renaming .line button{width:100%;padding:13px 8px}
+#bundles button.credential-icon{display:grid;place-items:center;width:36px;height:36px;padding:0;background:#fff0f2;color:#b51e37}
+#bundles article{align-items:flex-start}
+#bundles summary{padding:8px 0}
+:is(#fileMenu.renaming,#bundleDialog) .line{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+:is(#fileMenu.renaming,#bundleDialog) .line button{width:100%;padding:13px 8px}
