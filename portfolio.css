@@ -140,3 +140,12 @@ header img{width:40px}
 #archives,#archives svg,#archives span:last-child{color:#b42140}
 #archiveCount{background:#ffedf1;color:#b42140}
 #pages .row{min-height:72px}
+#pages .row>div{grid-template-columns:minmax(100px,1fr) minmax(224px,1fr) auto}
+@media(max-width:740px){
+ #pages .row{min-width:0;gap:6px}
+ #pages .row>div{grid-template-columns:minmax(0,1fr) auto;gap:6px}
+ #pages .row>div>span{display:none}
+ #pages .row>button{padding-inline:8px}
+ #pages .page-links{gap:4px}
+ #pages{padding-inline:0}
+}

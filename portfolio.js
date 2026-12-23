@@ -399,6 +399,8 @@ function pageDetails(line,page){
  link.title='Copy link'
  link.setAttribute('aria-label',link.title)
  link.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg>'
+ const editPage=button(actions,'',()=>modal.showModal())
+ icon(editPage,'View & Edit','<path d="M14 5l5 5M4 20l4.5-1L21 6.5a2.1 2.1 0 0 0 0-3l-.5-.5a2.1 2.1 0 0 0-3 0L5 15.5 4 20Z"/>')
  const visibility=button(actions,'',async()=>{
   visibility.disabled=true
   try{
@@ -417,10 +419,6 @@ function pageDetails(line,page){
  updateVisibility()
  const chain=link.querySelector('path').getAttribute('d')
  const access=add(box,'section')
- button(line,'View & Edit',()=>{
-  modal.showModal()
-
- })
  modal.onclose=()=>{
   hideCredentials?.()
   for(const input of access.querySelectorAll('input'))input.value=''
