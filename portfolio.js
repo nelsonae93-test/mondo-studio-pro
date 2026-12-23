@@ -249,11 +249,17 @@ function pageDetails(line,page){
  }
  const box=add(line,'section')
  box.className='details'
- const link=add(box,'a',url)
+ const actions=add(line,'section')
+ actions.className='page-links'
+ line.firstChild.after(actions)
+ const link=add(actions,'a')
+ link.title='Open private page in a new tab'
+ link.setAttribute('aria-label',link.title)
+ link.innerHTML='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7L12 5M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7L12 19"/></svg>'
  link.href=url
  link.target='_blank'
  link.rel='noopener'
- copy(box,'Copy link',url)
+ copy(actions,'Copy link',url)
  const access=add(box,'section')
  access.className='access'
  if(page.saved){

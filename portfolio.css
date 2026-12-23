@@ -58,3 +58,8 @@ textarea{display:block;font:inherit;font-weight:400;width:100%;margin-top:7px;pa
  .details button{justify-self:start}
  #pages .row>button{margin-top:16px}
 }
+#pages .page-links{display:inline-flex;align-items:center;gap:6px;margin:0 0 4px 10px;vertical-align:middle}
+.page-links a,.page-links button{display:inline-grid;place-items:center;height:36px;background:#f1edff;color:#5034ad;border-radius:10px}
+.page-links a{width:36px}
+.page-links button{padding:0 12px;font-size:14px}
+.page-links a:hover,.page-links a:focus-visible{background:#e4dcff}
