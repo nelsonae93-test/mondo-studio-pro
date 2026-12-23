@@ -143,12 +143,13 @@ export default async function handler(req,res){
    return res.json(page?.disabled?{disabled:true}:{expires:page?.expires??null})
   }
   const archives=state.archives??=[]
+  const bundles=state.bundles??=[]
   const deletedFiles=state.deletedFiles??=[]
   const archivedPages=()=>archives.map(({id,title,expires,revokedAt,ids})=>({id,title,expires,revokedAt,ids}))
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
   const save=()=>writeJSON(index,snapshot,state)
-  const library=()=>res.json({role,files,deletedFiles,archives:archivedPages(),pages:role!=='admin'?[]:state.pages.map(summary)})
+  const library=()=>res.json({role,files,bundles,deletedFiles,archives:archivedPages(),pages:role!=='admin'?[]:state.pages.map(summary)})
   if(action==='library')return library()
   if(action==='thumbnail'){
    const f=file(data.id)
@@ -181,7 +182,24 @@ export default async function handler(req,res){
    if(part<parts-1)return res.json({part})
    files.unshift({id,name,size,parts})
    await save()
-   return res.json({id,role,files,deletedFiles,archives:archivedPages(),pages:pages.map(summary)})
+   return res.json({id,role,files,bundles,deletedFiles,archives:archivedPages(),pages:pages.map(summary)})
+  }
+  if(action==='createBundle'){
+   const {ids,name=''}=data
+   check(Array.isArray(ids)&&ids.length>=2&&new Set(ids).size===ids.length&&ids.every(file),'Select at least two available PDFs.',400)
+   check(typeof name==='string'&&name.length<=100,'Invalid bundle name.',400)
+   let number=bundles.length+1
+   while(bundles.some(b=>b.name==='Bundle '+number))number++
+   bundles.unshift({id:random(),name:name.trim()||'Bundle '+number,ids})
+   await save()
+   return library()
+  }
+  if(action==='removeBundle'){
+   const i=bundles.findIndex(b=>b.id===data.id)
+   check(i>=0,'Bundle not found.',404)
+   bundles.splice(i,1)
+   await save()
+   return library()
   }
   if(action==='create'){
    const {ids,title,expires,remarks='',shareRemarks=false}=data

@@ -130,10 +130,69 @@ $('#pick').onchange=run(read)
 $('#lock').onclick=()=>location.reload()
 const tomorrow=new Date(Date.now()+86400000)
 $('#expiry').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16)
+let savingBundle=false
+function showBundles(open){
+ $('#pdfControls').hidden=$('#pdfPanel').hidden=open
+ $('#bundles').hidden=!open
+ for(const tab of [$('#portfolioTab'),$('#bundleTab')]){
+  const active=(tab.id==='bundleTab')===open
+  tab.setAttribute('aria-selected',String(active))
+  tab.tabIndex=active?0:-1
+  if(active)tab.focus({preventScroll:true})
+ }
+}
+$('#portfolioTab').onclick=()=>showBundles(false)
+$('#bundleTab').onclick=()=>showBundles(true)
+$('.library-tabs').onkeydown=e=>{
+ if(['ArrowRight','ArrowLeft'].includes(e.key)){
+  e.preventDefault()
+  showBundles($('#bundles').hidden)
+ }
+}
+$('#createBundle').onclick=run(async()=>{
+ if(selected.size<2||savingBundle)return
+ savingBundle=true
+ update()
+ try{
+  render(await api('createBundle',{ids:[...selected],name:$('#name').value.trim()}))
+  showBundles(true)
+  $('#bundles').scrollTop=0
+  $('#bundleTab').scrollIntoView({block:'nearest'})
+ }finally{savingBundle=false;update()}
+})
+function renderBundles(data){
+ const panel=$('#bundles')
+ panel.replaceChildren()
+ if(!data.bundles?.length){
+  add(panel,'p',data.role==='admin'?'Select two or more PDFs in Portfolio, then choose Create bundle.':'No bundles yet.')
+  return
+ }
+ const names=new Map(data.files.map(f=>[f.id,f.name]))
+ for(const bundle of data.bundles){
+  const item=add(panel,'article')
+  const details=add(item,'details')
+  const summary=add(details,'summary',bundle.name)
+  const missing=bundle.ids.some(id=>!names.has(id))
+  add(summary,'small',' · '+bundle.ids.length+' PDFs'+(missing?' · PDFs unavailable':''))
+  const list=add(details,'ul')
+  for(const id of bundle.ids)add(list,'li',names.get(id)||'Unavailable PDF')
+  if(data.role!=='admin')continue
+  button(item,'Use bundle',()=>{
+   selected=new Set(bundle.ids)
+   showBundles(false)
+   render(library)
+  }).disabled=missing
+  button(item,'Remove',async()=>{
+   if(confirm('Remove “'+bundle.name+'” from Bundles? The PDFs will stay in Portfolio.'))
+    render(await api('removeBundle',{id:bundle.id}))
+  })
+ }
+}
 function update(){
  const pdfCount=n=>n+(n===1?' PDF':' PDFs')
  $('#total').textContent=pdfCount(library.files.length)
  $('#count').textContent=pdfCount(selected.size)+' selected'
+ $('#createBundle').disabled=savingBundle||selected.size<2
  $('#create button').disabled=!selected.size
  $('#all').textContent=selected.size&&selected.size===library.files.length?'Clear selection':'Select all'
  $('#all').disabled=!library.files.length
@@ -215,6 +274,8 @@ function render(data){
 
  visible.disconnect()
  library=data
+ selected=new Set([...selected].filter(id=>data.files.some(f=>f.id===id)))
+ renderBundles(data)
  renderArchives(data)
  $('#create').hidden=data.role!=='admin'
  $('#all').hidden=data.role!=='admin'

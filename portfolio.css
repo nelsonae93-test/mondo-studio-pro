@@ -167,3 +167,18 @@ header img{width:40px}
 #fileMenu>button.delete-file{color:#b42140}
 #fileMenu.renaming{inset:0;margin:auto;width:min(420px,92vw);padding:24px}
 #fileMenu.renaming::backdrop{background:#17122b55;backdrop-filter:blur(4px)}
+
+.library-tabs{display:flex;gap:20px}
+.library-tabs button{background:transparent;color:#716e80;font-size:21px;letter-spacing:-.04em;padding:8px 0;border-radius:0;border-bottom:2px solid transparent}
+.library-tabs [aria-selected=true]{color:#191821;border-color:#603aea}
+#createBundle{background:transparent;color:#5431cc;font-size:15px;margin-top:6px;padding:9px}
+#createBundle:disabled{color:#696579;cursor:default}
+#createBundle:enabled:hover{background:#f5f2ff}
+#bundles{margin-top:20px;max-height:510px;overflow:auto;scrollbar-width:thin;overflow-wrap:anywhere}
+#bundles article{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;border-top:1px solid #eee;padding:15px 0}
+#bundles details{flex:1 1 150px;min-width:0}
+#bundles summary{cursor:pointer}
+#bundles small,#bundles ul,#bundles p{color:#696579}
+#bundles ul{padding-left:20px;font-size:14px;line-height:1.6}
+#bundles button{font-size:14px;padding:9px}
+#bundles button:last-child{background:transparent;color:#b51e37}

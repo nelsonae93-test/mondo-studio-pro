@@ -19,9 +19,14 @@
 <div class="line"><h1>Portfolio library</h1><button class="quiet" id="logout">Sign out</button></div>
 <div class="layout">
 <section class="panel">
-<div class="line library-heading"><h2>Portfolios</h2><div class="line"><span id="total" aria-live="polite"></span><button class="quiet" id="all">Select all</button></div></div>
+<div class="line library-heading"><div class="library-tabs" role="tablist" aria-label="Library">
+<button id="portfolioTab" role="tab" aria-selected="true" aria-controls="pdfPanel">Portfolio</button>
+<button id="bundleTab" role="tab" aria-selected="false" aria-controls="bundles" tabindex="-1">Bundles</button>
+</div><div class="line" id="pdfControls"><span id="total" aria-live="polite"></span><button class="quiet" id="all">Select all</button></div></div>
+<div id="pdfPanel" role="tabpanel" aria-labelledby="portfolioTab">
 <label class="drop" id="drop">＋ Add PDFs<input hidden type="file" multiple accept="application/pdf,.pdf" id="upload"><span>Choose files or drop them here · 50 MB each</span></label>
-<div id="files"></div>
+<div id="files"></div></div>
+<div id="bundles" role="tabpanel" aria-labelledby="bundleTab" hidden></div>
 </section>
 <div class="side">
 <form id="create" class="panel">
@@ -31,6 +36,7 @@
 <label class="sharing"><input type="checkbox" id="shareRemarks">Show remarks to invited viewers</label>
 <label>Expires at · local time<input type="datetime-local" required id="expiry"></label>
 <p id="count"></p><button>Generate key &amp; PIN</button>
+<button type="button" id="createBundle" disabled>Create bundle</button>
 </form>
 <button id="archives" class="panel line" aria-haspopup="dialog">
 <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="2" y="4" width="20" height="5" rx="1"/><path d="M4 9v11h16V9M9 13h6"/></svg>
