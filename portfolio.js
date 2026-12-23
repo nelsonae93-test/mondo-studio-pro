@@ -38,7 +38,7 @@ if(id){
  $('#login label').firstChild.textContent='Access key'
  $('#pinLabel').hidden=false
  $('#pin').required=true
- $('#login button').textContent='View portfolio →'
+ $('#login > button').textContent='View portfolio →'
 }
 $('#login').onsubmit=run(async()=>{
  const key=$('#key').value.trim()
@@ -62,7 +62,7 @@ $('#login').onsubmit=run(async()=>{
     token=''
     show('login')
     $('#login p').textContent='This invitation has expired.'
-    $('#login button').disabled=true
+    $('#login > button').disabled=true
    }else setTimeout(expire,Math.min(60000,page.expires-Date.now()))
   }
   expire()
@@ -281,8 +281,22 @@ let noticeTimer
   icon(b,title,glyph)
  }
 
-for(const field of document.querySelectorAll('.share-field input')){
+for(const field of document.querySelectorAll('#result .share-field input')){
  copy(field.parentElement,'Copy '+field.labels[0].textContent,()=>field.value)
+}
+
+const eye='<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+if(id) for(const field of [$('#key'),$('#pin')]){
+ const name=field.id==='key'?'access key':'PIN'
+ const toggle=button(field.parentElement,'',()=>{
+  field.type=field.type==='password'?'text':'password'
+  refresh()
+ })
+ function refresh(){
+  const hidden=field.type==='password'
+  icon(toggle,(hidden?'Show ':'Hide ')+name,hidden?eye:eye+'<path d="M3 3l18 18"/>')
+ }
+ refresh()
 }
 
 function pageDetails(line,page){
@@ -340,7 +354,7 @@ function pageDetails(line,page){
   const head=add(access,'section')
   add(head,'b','Credentials')
   const rows=add(access,'div')
-  const eye='<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>'
+
   let generation=0
   const toggle=button(head,'',async()=>{
    if(rows.childElementCount)return hideCredentials()

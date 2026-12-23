@@ -11,8 +11,8 @@
 <div class="badge">M</div>
 <h1>Portfolio library</h1>
 <p>Enter the access key and PIN from your invitation.</p>
-<label>Access key<input type="password" required autocomplete="off" id="key"></label>
-<label hidden id="pinLabel">PIN<input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" id="pin"></label>
+<div class="login-field"><label for="key">Access key</label><div class="share-field"><input type="password" required autocomplete="off" id="key"></div></div>
+<div class="login-field" hidden id="pinLabel"><label for="pin">PIN</label><div class="share-field"><input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" id="pin"></div></div>
 <button>View portfolio →</button>
 </form>
 <div hidden id="owner">
