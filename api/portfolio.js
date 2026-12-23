@@ -182,7 +182,6 @@ export default async function handler(req,res){
     check(valid,'Sign in to Mondo Studio.',401)
     role='member'
     if(action==='session')return respond(role,end,user)
-    check(action==='library'||action==='thumbnail','Super admin access required.')
     check(user.allowed.includes('Mondo Portfolio'),'Portfolio access unavailable.',401)
    }
   }
@@ -203,8 +202,8 @@ export default async function handler(req,res){
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
   const save=()=>writeJSON(index,snapshot,state)
-  const library=()=>res.json({role,files,bundles,deletedFiles,archives:archivedPages(),pages:role!=='admin'?[]:state.pages.map(summary)})
-  if(action==='library')return role==='admin'?library():res.json({role,files,bundles,pages:[],archives:[],deletedFiles:[]})
+  const library=()=>res.json({role,files,bundles,deletedFiles,archives:archivedPages(),pages:state.pages.map(summary)})
+  if(action==='library')return library()
   if(action==='thumbnail'){
    const f=file(data.id)
    check(f,'Missing PDF.',404)
@@ -341,6 +340,7 @@ export default async function handler(req,res){
    return library()
   }
   if(action==='unarchive'||action==='purge'){
+   if(action==='purge')check(role==='admin','Only a super admin can permanently delete archived items.')
    const page=archives.find(p=>p.id===data.id&&p.revokedAt===data.revokedAt)
    check(page,'Archive changed. Refresh the library.',409)
    archives.splice(archives.indexOf(page),1)

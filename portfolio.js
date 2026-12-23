@@ -231,7 +231,7 @@ function renderBundles(data){
  const panel=$('#bundles')
  panel.replaceChildren()
  if(!data.bundles?.length){
-  add(panel,'p',data.role==='admin'?'Select two or more PDFs in Portfolio, then choose Create bundle.':'No bundles yet.')
+  add(panel,'p','Select two or more PDFs in Portfolio, then choose Create bundle.')
   return
  }
  const names=new Map(data.files.map(f=>[f.id,f.name]))
@@ -243,7 +243,6 @@ function renderBundles(data){
   add(summary,'small',' · '+bundle.ids.length+' PDFs'+(missing?' · PDFs unavailable':''))
   const list=add(details,'ul')
   for(const id of bundle.ids)add(list,'li',names.get(id)||'Unavailable PDF')
-  if(data.role!=='admin')continue
   const edit=button(item,'',()=>openBundleDialog(bundle))
   icon(edit,'Edit bundle '+bundle.name,pencilGlyph)
   button(item,'Use',()=>{
@@ -288,7 +287,7 @@ function row(parent,label,note,action,fn,file){
   })
  }
  box.append(text)
- if(library.role==='admin')box.append(button)
+ box.append(button)
  $(parent).append(box)
  return text
 }
@@ -357,13 +356,6 @@ function render(data){
  selected=new Set([...selected].filter(id=>data.files.some(f=>f.id===id)))
  renderBundles(data)
  renderArchives(data)
- $('#create').hidden=data.role!=='admin'
- $('#all').hidden=data.role!=='admin'
- $('.layout').style.display=data.role==='admin'?'':'block'
- $('#owner h1').textContent=data.role==='admin'?'Portfolio Library':'Portfolio Library · Read only'
- $('#drop').hidden=data.role!=='admin'
- $('#pages').parentElement.hidden=data.role!=='admin'
- if(!data.files.length&&data.role!=='admin')$('#count').textContent='No PDFs available.'
  $('#files').replaceChildren()
  if(!data.files.length)$('#files').textContent='No PDFs in the library yet.'
  $('#pages').textContent=data.pages.length?'':'No active pages yet.'
@@ -385,7 +377,7 @@ function render(data){
   input.type='checkbox'
   input.checked=selected.has(f.id)
   input.onchange=()=>{input.checked?selected.add(f.id):selected.delete(f.id);update()}
-  if(data.role==='admin')text.prepend(input)
+  text.prepend(input)
  }
  if(data.files.length>3){
   for(const row of [...filesPanel.children].slice(0,5))heights.observe(row)
@@ -690,7 +682,7 @@ function pageDetails(line,page){
  })
  const note=add(box,'section')
  note.className='note'
- add(note,'b','Remarks'+(page.remarks?(page.shareRemarks?' · Shared with viewers':' · Admin only'):''))
+ add(note,'b','Remarks'+(page.remarks?(page.shareRemarks?' · Shared with viewers':' · Studio only'):''))
  add(note,'span',page.remarks||'No remarks')
  const edit=button(box,page.remarks?'Edit remarks':'Add remarks',()=>{
   edit.hidden=true
@@ -723,7 +715,7 @@ function renderArchives({archives=[],deletedFiles=[],files,role}){
  $('#archiveCount').textContent=archives.length+deletedFiles.length
  const list=$('#archiveList')
  list.replaceChildren()
- if(role!=='admin')add(list,'p','Only a super admin can restore or permanently delete items.')
+ if(role!=='admin')add(list,'p','Only a super admin can permanently delete archived pages.')
  add(list,'h3','Deleted PDFs · '+deletedFiles.length)
  if(!deletedFiles.length)add(list,'p','No deleted PDFs.')
  const names=new Map(files.map(f=>[f.id,f.name]))
@@ -732,19 +724,17 @@ function renderArchives({archives=[],deletedFiles=[],files,role}){
   const entry=add(list,'article')
   add(entry,'strong',f.name)
   add(entry,'p',(f.size/1048576).toFixed(2)+' MB · Deleted '+date(f.deletedAt))
-  if(role==='admin'){
-   const restore=button(entry,'Restore PDF',async()=>{
-    restore.disabled=true
-    try{
-     render(await api('restorePdf',{id:f.id,deletedAt:f.deletedAt}))
-     archiveDialog.close()
-     filesPanel.scrollTop=0
-     clearTimeout(noticeTimer)
-     copyNotice.textContent='PDF restored'
-     noticeTimer=setTimeout(()=>copyNotice.textContent='',2200)
-    }finally{restore.disabled=false}
-   })
-  }
+  const restore=button(entry,'Restore PDF',async()=>{
+   restore.disabled=true
+   try{
+    render(await api('restorePdf',{id:f.id,deletedAt:f.deletedAt}))
+    archiveDialog.close()
+    filesPanel.scrollTop=0
+    clearTimeout(noticeTimer)
+    copyNotice.textContent='PDF restored'
+    noticeTimer=setTimeout(()=>copyNotice.textContent='',2200)
+   }finally{restore.disabled=false}
+  })
  }
  add(list,'h3','Revoked pages · '+archives.length)
  if(!archives.length)add(list,'p','No revoked pages yet.')
@@ -757,7 +747,6 @@ function renderArchives({archives=[],deletedFiles=[],files,role}){
   const filesList=add(entry,'details')
   add(filesList,'summary',page.ids.length+(page.ids.length===1?' PDF':' PDFs'))
   for(const id of page.ids)add(filesList,'p',names.get(id)||'Unavailable PDF')
-  if(role!=='admin')continue
   let expiry
   if(expired){
    expiry=add(add(entry,'label','New expiry to restore · local time'),'input')
@@ -780,7 +769,7 @@ function renderArchives({archives=[],deletedFiles=[],files,role}){
    }finally{for(const b of actions.children)b.disabled=false}
   }
   button(actions,'Restore',()=>change('unarchive'))
-  button(actions,'Delete forever',()=>change('purge'))
+  if(role==='admin')button(actions,'Delete forever',()=>change('purge'))
  }
 }
 
