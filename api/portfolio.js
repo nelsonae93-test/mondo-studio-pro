@@ -1,4 +1,4 @@
-import {get,put,del,head} from '@vercel/blob'
+import {get,put,head} from '@vercel/blob'
 import {createCipheriv,createDecipheriv,randomBytes,randomInt,createHmac,timingSafeEqual} from 'node:crypto'
 
 const apps = [
@@ -143,11 +143,12 @@ export default async function handler(req,res){
    return res.json(page?.disabled?{disabled:true}:{expires:page?.expires??null})
   }
   const archives=state.archives??=[]
+  const deletedFiles=state.deletedFiles??=[]
   const archivedPages=()=>archives.map(({id,title,expires,revokedAt,ids})=>({id,title,expires,revokedAt,ids}))
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
   const save=()=>writeJSON(index,snapshot,state)
-  const library=()=>res.json({role,files,archives:archivedPages(),pages:role!=='admin'?[]:state.pages.map(summary)})
+  const library=()=>res.json({role,files,deletedFiles,archives:archivedPages(),pages:role!=='admin'?[]:state.pages.map(summary)})
   if(action==='library')return library()
   if(action==='thumbnail'){
    const f=file(data.id)
@@ -171,7 +172,7 @@ export default async function handler(req,res){
    const {id,name}=req.query
    const part=Number(req.query.part),size=Number(req.query.size)
    const limit=3*1024*1024,parts=Math.ceil(size/limit)
-   check(/^[a-f0-9-]{36}$/.test(id)&&!file(id)&&typeof name==='string'&&name.length<=255&&
+   check(/^[a-f0-9-]{36}$/.test(id)&&!file(id)&&!deletedFiles.some(f=>f.id===id)&&typeof name==='string'&&name.length<=255&&
     Number.isInteger(size)&&size>0&&size<=50*1024*1024&&Number.isInteger(part)&&part>=0&&part<parts,'Invalid upload.',400)
    check(Buffer.isBuffer(input)&&input.length===Math.min(limit,size-part*limit),'Incomplete PDF chunk.',400)
    if(!part)check(input.subarray(0,5).toString()==='%PDF-','Choose a PDF.',400)
@@ -180,7 +181,7 @@ export default async function handler(req,res){
    if(part<parts-1)return res.json({part})
    files.unshift({id,name,size,parts})
    await save()
-   return res.json({id,role,files,archives:archivedPages(),pages:pages.map(summary)})
+   return res.json({id,role,files,deletedFiles,archives:archivedPages(),pages:pages.map(summary)})
   }
   if(action==='create'){
    const {ids,title,expires,remarks='',shareRemarks=false}=data
@@ -264,7 +265,7 @@ export default async function handler(req,res){
    check(page,'Archive changed. Refresh the library.',409)
    archives.splice(archives.indexOf(page),1)
    if(action==='unarchive'){
-    check(page.ids.every(file),'A portfolio PDF is missing.',409)
+    check(page.ids.every(file),'Restore the missing PDFs from Deleted PDFs first.',409)
     if(page.expires<=Date.now()){
      check(Number.isSafeInteger(data.expires)&&data.expires>Date.now()&&data.expires<=Date.now()+365*86400000,'Choose a future expiry within one year.',400)
      page.expires=data.expires
@@ -277,11 +278,20 @@ export default async function handler(req,res){
   }
   if(action==='delete'){
    const f=file(data.id)
-   check(!archives.some(p=>p.ids.includes(data.id)),'This PDF belongs to an archived page. Delete the archived page first.',409)
-   check(f&&!pages.some(p=>p.ids.includes(f.id)),'Revoke active pages containing this PDF first.',409)
+   check(f,'PDF unavailable. Refresh the library.',409)
+   check(!pages.some(p=>p.ids.includes(f.id)),'Revoke active pages containing this PDF first.',409)
    files.splice(files.indexOf(f),1)
+   deletedFiles.unshift({...f,deletedAt:Date.now()})
    await save()
-   await del([coverPath(f.id),...Array.from({length:f.parts},(_,i)=>chunk(f.id,i))])
+   return library()
+  }
+  if(action==='restorePdf'){
+   const index=deletedFiles.findIndex(f=>f.id===data.id&&f.deletedAt===data.deletedAt)
+   check(index>=0&&!file(data.id),'Archive changed. Refresh the library.',409)
+   const [f]=deletedFiles.splice(index,1)
+   delete f.deletedAt
+   files.unshift(f)
+   await save()
    return library()
   }
   if(action==='unlock'){

@@ -150,7 +150,7 @@ function row(parent,label,note,action,fn){
  button.className='quiet'
  button.textContent=action
  button.onclick=run(async()=>{
-  if(confirm(action+' “'+label+'”?'))await fn()
+  if(confirm(parent==='#files'?'Move “'+label+'” to Deleted PDFs in Archives?':action+' “'+label+'”?'))await fn()
  })
  box.append(text)
  if(library.role==='admin')box.append(button)
@@ -226,6 +226,7 @@ function render(data){
    selected.delete(f.id)
    render(next)
   })
+  if(text.nextElementSibling)icon(text.nextElementSibling,'Move '+f.name+' to Archives','<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>')
   const info=document.createElement('div')
   info.append(...text.childNodes)
   const cover=document.createElement('div')
@@ -538,12 +539,35 @@ $('#archives').onclick=()=>{
 }
 $('#closeArchives').onclick=()=>archiveDialog.close()
 archiveDialog.onclose=()=>$('main').append($('#error'))
-function renderArchives({archives=[],files,role}){
- $('#archiveCount').textContent=archives.length
+function renderArchives({archives=[],deletedFiles=[],files,role}){
+ $('#archiveCount').textContent=archives.length+deletedFiles.length
  const list=$('#archiveList')
- list.textContent=archives.length?'':'No revoked pages yet.'
- if(archives.length&&role!=='admin')add(list,'p','Only a super admin can restore or permanently delete pages.')
+ list.replaceChildren()
+ if(role!=='admin')add(list,'p','Only a super admin can restore or permanently delete items.')
+ add(list,'h3','Deleted PDFs · '+deletedFiles.length)
+ if(!deletedFiles.length)add(list,'p','No deleted PDFs.')
  const names=new Map(files.map(f=>[f.id,f.name]))
+ for(const f of deletedFiles){
+  names.set(f.id,f.name+' (deleted)')
+  const entry=add(list,'article')
+  add(entry,'strong',f.name)
+  add(entry,'p',(f.size/1048576).toFixed(2)+' MB · Deleted '+date(f.deletedAt))
+  if(role==='admin'){
+   const restore=button(entry,'Restore PDF',async()=>{
+    restore.disabled=true
+    try{
+     render(await api('restorePdf',{id:f.id,deletedAt:f.deletedAt}))
+     archiveDialog.close()
+     filesPanel.scrollTop=0
+     clearTimeout(noticeTimer)
+     copyNotice.textContent='PDF restored'
+     noticeTimer=setTimeout(()=>copyNotice.textContent='',2200)
+    }finally{restore.disabled=false}
+   })
+  }
+ }
+ add(list,'h3','Revoked pages · '+archives.length)
+ if(!archives.length)add(list,'p','No revoked pages yet.')
  for(const page of archives){
   const entry=add(list,'article')
   add(entry,'strong',page.title)

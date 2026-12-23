@@ -149,3 +149,8 @@ header img{width:40px}
  #pages .page-links{gap:4px}
  #pages{padding-inline:0}
 }
+#files .row button.credential-icon{background:#fff0f2;color:#b42140;padding:0;display:grid;place-items:center;width:36px;height:36px;flex:none}
+#files .row button.credential-icon:hover{background:#ffe1e6}
+#archiveList h3{margin:22px 0 12px;font-size:17px}
+#archiveList article>button{margin-top:8px}
+#archiveDialog{max-height:82dvh;overflow-y:auto}
