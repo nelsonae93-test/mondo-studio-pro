@@ -3,6 +3,7 @@
 [hidden]{display:none!important}
 body{background:#f8f8f6;color:#1b1921;margin:0;font:16px Outfit,sans-serif}
 header,main{width:min(1100px,92%);margin:auto}
+body:has(#owner:not([hidden])) :is(header,main){width:min(1440px,92%)}
 header,.line,.row{display:flex;align-items:center;gap:14px}
 header{padding:30px 0;font-size:24px;letter-spacing:-.05em;font-weight:600}
 header img{width:34px}

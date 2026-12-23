@@ -327,9 +327,10 @@ function positionArchive(){
 }
 positionArchive()
 mobileLayout.addEventListener('change',positionArchive)
+const visiblePdfRows=5
 const heights=new ResizeObserver(()=>{
- const rows=[...filesPanel.children].slice(0,4)
- if(rows.length===4)filesPanel.style.maxHeight=rows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0)+'px'
+ const rows=[...filesPanel.children].slice(0,visiblePdfRows)
+ if(rows.length===visiblePdfRows)filesPanel.style.maxHeight=rows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0)+'px'
 })
 function render(data){
  $('main').append($('#error'))
@@ -373,8 +374,8 @@ function render(data){
   input.onchange=()=>{input.checked?selected.add(f.id):selected.delete(f.id);update()}
   if(data.role==='admin')text.prepend(input)
  }
- if(data.files.length>4){
-  for(const row of [...filesPanel.children].slice(0,4))heights.observe(row)
+ if(data.files.length>visiblePdfRows){
+  for(const row of [...filesPanel.children].slice(0,visiblePdfRows))heights.observe(row)
  }
  for(const p of data.pages){
   const line=row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
