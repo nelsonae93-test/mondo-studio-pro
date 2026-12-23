@@ -149,8 +149,8 @@ header img{width:40px}
  #pages .page-links{gap:4px}
  #pages{padding-inline:0}
 }
-#files .row button.credential-icon{background:#fff0f2;color:#b42140;padding:0;display:grid;place-items:center;width:36px;height:36px;flex:none}
-#files .row button.credential-icon:hover{background:#ffe1e6}
+#files .row button.credential-icon{background:transparent;color:#767580;padding:0;display:grid;place-items:center;width:36px;height:36px;flex:none}
+#files .row button.credential-icon:hover{background:#f1f1f5}
 #archiveList h3{margin:22px 0 12px;font-size:17px}
 #archiveList article>button{margin-top:8px}
 #archiveDialog{max-height:82dvh;overflow-y:auto}
@@ -161,3 +161,9 @@ header img{width:40px}
 @media(max-width:390px){#pages .row>div>strong>em{font-size:12px;margin-left:1px}}
 #pageTip{position:fixed;z-index:1100;pointer-events:none;max-width:min(245px,92vw);padding:9px 13px;background:#211e32;color:white;border-radius:10px;box-shadow:0 4px 14px #211e3224;font-size:14px;line-height:1.35;text-align:center}
 #pages .page-links button,#pages .row>button{-webkit-touch-callout:none}
+#fileMenu{position:fixed;inset:auto;margin:0;padding:6px;width:154px;border:1px solid #e8e6ee;border-radius:14px;box-shadow:0 8px 32px #211e3224;color:#191820}
+#fileMenu::backdrop{background:transparent}
+#fileMenu>button{display:block;width:100%;text-align:left;background:white;color:inherit;padding:11px 14px}
+#fileMenu>button.delete-file{color:#b42140}
+#fileMenu.renaming{inset:0;margin:auto;width:min(420px,92vw);padding:24px}
+#fileMenu.renaming::backdrop{background:#17122b55;backdrop-filter:blur(4px)}

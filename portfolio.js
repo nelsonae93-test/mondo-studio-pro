@@ -138,7 +138,7 @@ function update(){
  $('#all').textContent=selected.size&&selected.size===library.files.length?'Clear selection':'Select all'
  $('#all').disabled=!library.files.length
 }
-function row(parent,label,note,action,fn){
+function row(parent,label,note,action,fn,file){
  const box=document.createElement('div')
  box.className='row'
  const text=document.createElement(parent==='#files'?'label':'div')
@@ -148,10 +148,16 @@ function row(parent,label,note,action,fn){
  text.append(span)
  const button=document.createElement('button')
  button.className='quiet'
- icon(button,parent==='#files'?'Move '+label+' to Archives':'Revoke '+label+' and move to Archives','<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>')
- button.onclick=run(async()=>{
-  if(confirm(parent==='#files'?'Move “'+label+'” to Deleted PDFs in Archives?':action+' “'+label+'”?'))await fn()
- })
+ if(file){
+  icon(button,'Options for '+label,'<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="4"/>')
+  button.setAttribute('aria-haspopup','dialog')
+  button.onclick=()=>openFileMenu(button,file,fn)
+ }else{
+  icon(button,'Revoke '+label+' and move to Archives','<path d="M3 6h18M9 6V3h6v3M5 6l1 14a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1l1-14M10 10v7m4-7v7"/>')
+  button.onclick=run(async()=>{
+   if(confirm(action+' “'+label+'”?'))await fn()
+  })
+ }
  box.append(text)
  if(library.role==='admin')box.append(button)
  $(parent).append(box)
@@ -225,7 +231,7 @@ function render(data){
    const next=await api('delete',{id:f.id})
    selected.delete(f.id)
    render(next)
-  })
+  },f)
   const info=document.createElement('div')
   info.append(...text.childNodes)
   const cover=document.createElement('div')
@@ -785,3 +791,52 @@ function pageHint(control,message){
 window.addEventListener('scroll',clearPageTip,true)
 window.addEventListener('resize',clearPageTip)
 document.addEventListener('keydown',e=>{if(e.key==='Escape')clearPageTip()})
+
+function openFileMenu(trigger,file,remove){
+ const menu=add(document.body,'dialog')
+ menu.id='fileMenu'
+ menu.setAttribute('aria-label','Options for '+file.name)
+ const rename=button(menu,'Rename',()=>{
+  menu.classList.add('renaming')
+  menu.removeAttribute('style')
+  menu.replaceChildren()
+  const form=add(menu,'form')
+  add(form,'h2','Rename PDF')
+  const input=add(add(form,'label','File name'),'input')
+  input.value=file.name.replace(/\.pdf$/i,'')
+  input.required=true
+  input.maxLength=251
+  const controls=add(form,'div')
+  controls.className='line'
+  button(controls,'Cancel',()=>menu.close())
+  const save=add(controls,'button','Save')
+  form.onsubmit=run(async()=>{
+   save.disabled=true
+   try{
+    const data=await api('renamePdf',{id:file.id,name:input.value})
+    menu.close()
+    render(data)
+   }finally{save.disabled=false}
+  })
+  input.select()
+ })
+ const trash=button(menu,'Delete',async()=>{
+  if(!confirm('Move “'+file.name+'” to Deleted PDFs in Archives?'))return
+  menu.close()
+  await remove()
+ })
+ trash.classList.add('delete-file')
+ menu.onclose=()=>{
+  if(menu.contains($('#error')))$('main').append($('#error'))
+  menu.remove()
+ }
+ menu.onclick=e=>{
+  if(e.target!==menu)return
+  const r=menu.getBoundingClientRect()
+  if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)menu.close()
+ }
+ const r=trigger.getBoundingClientRect()
+ menu.showModal()
+ menu.style.left=Math.max(8,r.right-menu.offsetWidth)+'px'
+ menu.style.top=(r.bottom+menu.offsetHeight+12<innerHeight?r.bottom+5:r.top-menu.offsetHeight-5)+'px'
+}

@@ -276,6 +276,15 @@ export default async function handler(req,res){
    await save()
    return library()
   }
+  if(action==='renamePdf'){
+   const f=file(data.id)
+   check(f,'PDF unavailable. Refresh the library.',409)
+   const base=typeof data.name==='string'?data.name.trim().replace(/\.pdf$/i,'').trim():''
+   check(base.length&&base.length<=251&&!/[\\/\x00-\x1f]/.test(base)&&!/^\.+$/.test(base),'Enter a valid PDF name without slashes.',400)
+   f.name=base+'.pdf'
+   await save()
+   return library()
+  }
   if(action==='delete'){
    const f=file(data.id)
    check(f,'PDF unavailable. Refresh the library.',409)
