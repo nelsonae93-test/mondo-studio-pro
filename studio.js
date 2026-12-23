@@ -5,17 +5,23 @@ async function enter(action,key){
  try{
   const response=await fetch('/api/portfolio?action='+action,{
    method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},
-   body:JSON.stringify({key})
+   body:JSON.stringify({key,username:action==='pin'?username.value.trim():undefined})
   })
   if(response.status===503 && location.hostname.startsWith('nelsonae93-test-mondo-studio-pro')){
    location.replace('https://mondo-studio-pro.vercel.app/')
    return
   }
-  if(response.status===401 && action==='session')return
+  if(response.status===401 && action==='session'){
+   const {shared}=await response.json()
+   username.required=!shared
+   if(shared)username.placeholder='Leave blank for a shared PIN'
+   return
+  }
   const data=await response.json()
   if(!response.ok)throw Error(data.error)
   gate.reset()
-  launch(data.apps)
+  launch(data.apps,data)
+  if(data.username)document.querySelector('main p').textContent=data.username+' · Choose an app to get started.'
   if(data.role==='admin')document.querySelector('main p').textContent='Super admin · Choose an app to get started.'
   home.hidden=false
   document.querySelector('dialog').removeAttribute('hidden')
@@ -23,6 +29,7 @@ async function enter(action,key){
  }catch(e){message.textContent=e.message}
  finally{gate.hidden=!home.hidden}
 }
+const username=document.querySelector('#username')
 const pin=document.querySelector('#pin-entry')
 const admin=document.querySelector('#admin')
 const change=document.querySelector('#switch')
@@ -37,25 +44,28 @@ function paint(){
 change.onclick=()=>{
  admin.hidden=!admin.hidden
  document.querySelector('#digits').hidden=!admin.hidden
+ document.querySelector('#memberName').hidden=document.querySelector('#memberSubmit').hidden=!admin.hidden
+ username.disabled=!admin.hidden
  key.disabled=admin.hidden
  pin.disabled=!admin.hidden
  gate.reset()
  paint()
  message.textContent=''
- document.querySelector('#prompt').textContent=admin.hidden?'Enter your four-digit PIN':'Sign in with your studio key'
- change.textContent=admin.hidden?'Super admin sign-in':'Use PIN instead'
- if(admin.hidden)pin.focus()
+ document.querySelector('#prompt').textContent=admin.hidden?'Enter your username and four-digit PIN':'Sign in with your studio key'
+ change.textContent=admin.hidden?'Super admin sign-in':'User sign-in'
+ if(admin.hidden)username.focus()
  else key.focus()
 }
 pin.oninput=()=>{
  pin.value=pin.value.replace(/[^0-9]/g,'')
  paint()
- if(pin.value.length===4)gate.requestSubmit()
+
 }
 gate.onsubmit=async event=>{
  event.preventDefault()
  const member=admin.hidden
- if(change.disabled||(member&&pin.value.length!==4))return
+ if(change.disabled)return
+ if(member&&pin.value.length!==4){message.textContent='Enter four digits.';pin.focus();return}
  const field=member?pin:key
  change.disabled=field.readOnly=admin.querySelector('button').disabled=true
  message.textContent='Signing in…'
@@ -65,8 +75,8 @@ gate.onsubmit=async event=>{
  paint()
  if(!gate.hidden)field.focus()
 }
-enter('session').then(()=>{if(!gate.hidden)pin.focus()})
-function launch(apps){
+enter('session').then(()=>{if(!gate.hidden)username.focus()})
+function launch(apps,session){
 const grid = document.querySelector('#grid')
 const search = document.querySelector('input[type=search]')
 const dialog = document.querySelector('dialog')
@@ -80,7 +90,7 @@ apps.push({
  <g fill="none" stroke="white" stroke-width="3.5"><circle cx="60" cy="70" r="22"/><ellipse cx="60" cy="70" rx="10" ry="22"/><path d="M38 70h44"/></g></g>
  <path d="M78 75l32 14-14 5-6 14Z" stroke="#e32b44" stroke-width="3" stroke-linejoin="round" fill="white"/>`
 })
-document.querySelector('small').textContent=apps.length
+
 apps.push({
  name:'Create Users',colors:['#ffe4c8','#ffb443','#ef570c'],
  icon:`<g transform="rotate(-8 60 60)">
@@ -97,6 +107,8 @@ apps.push({
  <g fill="#ffcd32"><circle cx="88" cy="36" r="7"/><circle cx="88" cy="82" r="7"/></g></g>`
 })
 const order=['Mondo Portfolio','Website Portal','Mondo QR Suite','Mondo Workflow','Create Users','HostGator']
+apps=apps.filter(app=>app.name==='Create Users'?session.role==='admin':session.allowed.includes(app.name))
+document.querySelector('small').textContent=apps.length
 apps.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name))
 apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
   const card = document.createElement('button')
@@ -112,6 +124,7 @@ apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
     </span>
     <strong>${name}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5h13v13"/></svg></strong>`
   card.onclick = () => {
+    if(name==='Create Users')return manageUsers()
     if(name==='HostGator')return window.open('https://www.hostgator.com/my-account/login','_blank','noopener,noreferrer')
     if(name==='Website Portal')return window.open(portalUrl,'_blank','noopener,noreferrer')
     if (name === 'Mondo Portfolio') return location.assign(location.hostname.startsWith('nelsonae93-test-mondo-studio-pro') ? 'https://mondo-studio-pro.vercel.app/portfolio.html' : '/portfolio.html')
@@ -133,3 +146,95 @@ search.oninput = () => {
 }
 
 }
+
+const accounts=document.querySelector('#accounts')
+const accountForm=document.querySelector('#accountForm')
+const accountStatus=document.querySelector('#accountStatus')
+const accountList=document.querySelector('#accountList')
+const saveAccount=document.querySelector('#saveAccount')
+const cancelEdit=document.querySelector('#cancelEdit')
+let editing,choices=[],busy=false
+function editAccount(user){
+ editing=user
+ accountForm.reset()
+ accountForm.elements.username.value=user?.username||''
+ accountForm.elements.pin.required=!user
+ accountForm.elements.pin.placeholder=user?'Leave blank to keep PIN':'Four digits'
+ for(const box of choices)box.checked=user?.allowed.includes(box.value)||false
+ saveAccount.textContent=user?(user.revoked?'Restore access':'Save changes'):'Create user'
+ cancelEdit.hidden=!user
+ accountStatus.textContent=user?'Editing '+user.username+' · Saving signs this user out.':''
+ accounts.scrollTop=0
+ accountForm.elements.username.focus()
+}
+function accountButton(row,label,fn){
+ const button=document.createElement('button')
+ button.textContent=label
+ button.onclick=fn
+ row.append(button)
+}
+async function updateUsers(action,body={}){
+ if(busy)return
+ busy=true
+ accounts.scrollTop=0
+ accountStatus.textContent=action==='users'?'Loading users…':'Saving…'
+ accountForm.inert=accountList.inert=true
+ try{
+  const response=await fetch('/api/portfolio?action='+action,{
+   method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify(body)
+  })
+  const data=await response.json()
+  if(!response.ok)throw Error(data.error)
+  const options=document.querySelector('#appChoices')
+  options.replaceChildren()
+  choices=data.assignable.map(name=>{
+   const label=document.createElement('label')
+   const box=document.createElement('input')
+   box.type='checkbox'
+   box.value=name
+   label.append(box,name)
+   options.append(label)
+   return box
+  })
+  document.querySelector('#migration').hidden=data.users.length>0
+  accountList.textContent=data.users.length?'':'No users yet.'
+  for(const user of data.users){
+   const row=document.createElement('div')
+   const info=document.createElement('div')
+   const title=document.createElement('strong')
+   title.textContent=user.username
+   const note=document.createElement('p')
+   note.textContent=user.revoked?'Access revoked':user.allowed.join(' · ')
+   info.append(title,note)
+   row.append(info)
+   accountButton(row,user.revoked?'Restore':'Edit',()=>editAccount(user))
+   if(!user.revoked)accountButton(row,'Revoke',()=>{
+    if(confirm('Revoke all Studio access for '+user.username+'?'))updateUsers('revokeUser',{id:user.id})
+   })
+   accountList.append(row)
+  }
+  accountForm.hidden=false
+  editAccount()
+  if(action!=='users')accountStatus.textContent=action==='revokeUser'?'Access revoked.':'User saved.'
+ }catch(error){accountStatus.textContent=error.message}
+ finally{busy=false;accountForm.inert=accountList.inert=false}
+}
+function manageUsers(){
+ accounts.showModal()
+ accountForm.hidden=true
+ accountList.replaceChildren()
+ updateUsers('users')
+}
+accountForm.onsubmit=e=>{
+ e.preventDefault()
+ const allowed=choices.filter(box=>box.checked).map(box=>box.value)
+ if(!allowed.length){
+  accountStatus.textContent='Choose at least one app or use Revoke to remove all access.'
+  accounts.scrollTop=0
+  return
+ }
+ updateUsers('saveUser',{id:editing?.id,username:accountForm.elements.username.value.trim(),pin:accountForm.elements.pin.value,allowed})
+}
+cancelEdit.onclick=()=>editAccount()
+document.querySelector('#closeAccounts').onclick=()=>accounts.close()
+accounts.onclose=()=>accountForm.reset()

@@ -77,3 +77,22 @@ output{overflow-wrap:anywhere}
  .card strong{font-size:clamp(18px,1.65vw,23px);margin:18px clamp(12px,1.2vw,20px)}
  .card .art{height:clamp(155px,15vw,195px)}
 }
+
+#accounts{width:min(560px,94vw);max-height:90dvh;padding:clamp(18px,4vw,30px)}
+#accounts button{font-size:15px;background:#f1edff;color:#5034ad}
+#closeAccounts{float:right}
+#accounts p{font-size:14px;line-height:1.45;margin:8px 0}
+#accountStatus,#migration{color:#934018}
+#accountForm{float:none;clear:both;padding-top:12px}
+#accountForm>label{display:grid;gap:6px;border:none;padding:0;margin-bottom:14px;color:inherit}
+#accountForm>label input{width:100%;min-width:0;padding:12px;border:1px solid #dddce6;border-radius:10px}
+#accounts fieldset{border:none;padding:0;margin:0}
+#appChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px}
+#appChoices label{cursor:pointer;padding:10px;color:inherit;font-size:15px}
+#appChoices label:has(:checked){background:#f6f3ff;border-color:#ad9dfb}
+#appChoices input{accent-color:#603aea;width:16px;height:16px}
+#accounts .actions,#accountList>div{display:flex;align-items:center;gap:8px;margin-top:14px}
+#accounts #saveAccount{flex:1;background:#603aea;color:white;padding:12px}
+#accountList>div{border-top:1px solid #eee;padding-top:14px;flex-wrap:wrap}
+#accountList>div>div{flex:1 1 140px;overflow-wrap:anywhere}
+#accountList button+button{color:#b42140;background:#fff0f2}

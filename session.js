@@ -12,3 +12,17 @@ document.querySelector('#logout').onclick=async()=>{
   location.replace('/')
  }catch{alert('Sign out failed. Please retry.')}
 }
+
+// Refresh open Studio screens when a member session is revoked or changed.
+if(!invited){
+ const active=()=>document.querySelector('#owner:not([hidden]),main:not([hidden]) #grid')
+ async function verifySession(){
+  if(document.hidden||!active())return
+  try{
+   const response=await fetch('/api/portfolio?action=session',{method:'POST',headers:{'X-Studio':'1'}})
+   if(response.status===401)location.replace('/')
+  }catch{}
+ }
+ document.addEventListener('visibilitychange',verifySession)
+ setInterval(verifySession,60000)
+}

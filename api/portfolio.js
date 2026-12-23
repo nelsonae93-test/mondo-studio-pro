@@ -38,6 +38,7 @@ const apps = [
   }
 ]
 
+const assignable=['Mondo Portfolio','Website Portal','Mondo QR Suite','Mondo Workflow','HostGator']
 const options={access:'private'}
 const index='studio/library.json'
 const secret=process.env.STUDIO_KEY
@@ -103,34 +104,92 @@ export default async function handler(req,res){
    }
    const pin=process.env.STUDIO_PIN
    const signature=(level,expiry)=>sign(['studio',level,expiry,level==='member'?pin:null])
-   if(action==='login'||action==='pin'){
-    role=action==='login'?'admin':'member'
-    if(role==='admin'){
-     check(typeof req.body?.key==='string'&&same(req.body.key,secret),'Incorrect studio key.')
-    }else{
-     check(pin&&/^\d{4}$/.test(pin),'PIN unavailable.',503)
-     check(typeof req.body?.key==='string'&&/^\d{4}$/.test(req.body.key),'Enter four digits.')
-     const path='studio/sign-in.json'
-     const previous=await load(path)
+   const age=8*3600
+   const expiry=String(Date.now()+age*1000)
+   const respond=(level,end,user)=>res.json({
+    role:level,remaining:Number(end)-Date.now(),username:user?.username,
+    allowed:user?.allowed??assignable,
+    apps:user?apps.filter(app=>user.allowed.includes(app.name)):apps
+   })
+   if(action==='login'){
+    check(typeof req.body?.key==='string'&&same(req.body.key,secret),'Incorrect studio key.')
+    cookie(['admin',expiry,signature('admin',expiry)].join('.'),age)
+    return respond('admin',expiry)
+   }
+   const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=(admin|member|user-[A-Za-z0-9_-]{32})\.([0-9]+)\.([a-f0-9]{64})(?:;|$)/)
+   if(action==='session'&&(!session||Number(session[2])<=Date.now())){
+    const directory=await load('studio/accounts.json')
+    if(directory)await directory.stream.cancel?.()
+    return res.status(401).json({shared:!directory&&!!pin})
+   }
+   const managing=['users','saveUser','revokeUser'].includes(action)
+   if(action!=='pin'){
+    check(session&&Number(session[2])>Date.now(),'Sign in to Mondo Studio.',401)
+    if(session[1]==='admin'){
+     check(same(session[3],signature('admin',session[2])),'Sign in to Mondo Studio.',401)
+     role='admin'
+     if(action==='session')return respond(role,session[2])
+    }
+    if(managing)check(role==='admin','Super admin access required.')
+   }
+   if(role!=='admin'||managing){
+    const path='studio/accounts.json'
+    const source=await load(path)
+    const snapshot=source?await new Response(source.stream).text():null
+    const users=snapshot?JSON.parse(snapshot):[]
+    if(managing){
+     const {id,username,allowed,pin:newPin}=req.body||{}
+     const user=users.find(u=>u.id===id)
+     if(action==='revokeUser'){
+      check(user,'User not found.',404)
+      user.revoked=true
+      user.version=random()
+     }
+     if(action==='saveUser'){
+      check(id===undefined||user,'User not found.',404)
+      check(typeof username==='string'&&/^[a-zA-Z0-9._-]{1,40}$/.test(username),'Use letters, numbers, dots, underscores or hyphens.',400)
+      check(!users.some(u=>u!==user&&u.username.toLowerCase()===username.toLowerCase()),'Username already taken.',409)
+      check(Array.isArray(allowed)&&allowed.length&&allowed.every(a=>assignable.includes(a)),'Select at least one available app.',400)
+      const entry=user||{id:random()}
+      if(!user||newPin!==''){
+       check(typeof newPin==='string'&&/^\d{4}$/.test(newPin),'Enter a four-digit PIN.',400)
+       entry.proof=sign(['user-pin',entry.id,newPin])
+      }
+      Object.assign(entry,{username,allowed:[...new Set(allowed)],revoked:false,version:random()})
+      if(!user)users.push(entry)
+     }
+     if(action!=='users')await writeJSON(path,snapshot,users)
+     return res.json({assignable,users:users.map(({id,username,allowed,revoked})=>({id,username,allowed,revoked}))})
+    }
+    if(action==='pin'){
+     const {key,username}=req.body||{}
+     check(typeof key==='string'&&/^\d{4}$/.test(key),'Enter four digits.',400)
+     const user=users.find(u=>u.username.toLowerCase()===String(username||'').trim().toLowerCase())
+     const attempts='studio/sign-in'+(user?'-'+user.id:'')+'.json'
+     const previous=await load(attempts)
      const now=Date.now()
      const original=previous?await new Response(previous.stream).text():null
      const recent=previous?JSON.parse(original).filter(time=>time>now-900000):[]
      check(recent.length<10,'Too many attempts. Try again in 15 minutes.',429)
-     if(!same(req.body.key,pin)){
-      await writeJSON(path,original,[...recent,now])
-      check(false,'Incorrect PIN. Try again.')
+     const valid=source?user&&!user.revoked&&same(user.proof,sign(['user-pin',user.id,key])):pin&&!username&&same(key,pin)
+     if(!valid){
+      await writeJSON(attempts,original,[...recent,now])
+      check(false,'Incorrect username or PIN, or access revoked.')
      }
+     const level=user?'user-'+user.id:'member'
+     const proof=user?sign(['account',level,expiry,user.version]):signature(level,expiry)
+     cookie([level,expiry,proof].join('.'),age)
+     return respond('member',expiry,user)
     }
-    const age=8*3600
-    const expiry=String(Date.now()+age*1000)
-    cookie([role,expiry,signature(role,expiry)].join('.'),age)
-    return res.json({apps,role,remaining:age*1000})
+    const [_,level,end,proof]=session
+    const user=users.find(u=>'user-'+u.id===level)
+    const valid=source?user&&!user.revoked&&same(proof,sign(['account',level,end,user.version])):pin&&level==='member'&&same(proof,signature(level,end))
+    check(valid,'Sign in to Mondo Studio.',401)
+    role='member'
+    if(action==='session')return respond(role,end,user)
+    check(action==='library'||action==='thumbnail','Super admin access required.')
+    check(!user||user.allowed.includes('Mondo Portfolio'),'Portfolio access unavailable.',401)
    }
-   const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=(admin|member)\.([0-9]+)\.([a-f0-9]+)/)
-   check(session&&Number(session[2])>Date.now()&&same(session[3],signature(session[1],session[2])),'Sign in to Mondo Studio.',401)
-   role=session[1]
-   if(action==='session')return res.json({apps,role,remaining:Number(session[2])-Date.now()})
-   check(role==='admin'||action==='library'||action==='thumbnail','Super admin access required.')
   }
   const input=req.body
   const data=action==='upload'?{}:typeof input==='string'?JSON.parse(input):input
@@ -150,7 +209,7 @@ export default async function handler(req,res){
   const file=id=>files.find(f=>f.id===id)
   const save=()=>writeJSON(index,snapshot,state)
   const library=()=>res.json({role,files,bundles,deletedFiles,archives:archivedPages(),pages:role!=='admin'?[]:state.pages.map(summary)})
-  if(action==='library')return library()
+  if(action==='library')return role==='admin'?library():res.json({role,files,bundles,pages:[],archives:[],deletedFiles:[]})
   if(action==='thumbnail'){
    const f=file(data.id)
    check(f,'Missing PDF.',404)

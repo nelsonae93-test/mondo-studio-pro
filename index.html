@@ -7,11 +7,14 @@
 <form id="gate" hidden>
 <img src="monogram.svg" width="68" alt="">
 <h1>Mondo Studio</h1>
-<p id="prompt">Enter your four-digit PIN</p>
+<p id="prompt">Enter your username and four-digit PIN</p>
+<div id="memberName"><label for="username">Username</label>
+<input id="username" autocomplete="username" maxlength="40" placeholder="Username"></div>
 <div id="digits">
 <input id="pin-entry" type="password" aria-label="Studio PIN" inputmode="numeric" autocomplete="off" maxlength="4" required>
 <div aria-hidden="true"><b></b><b></b><b></b><b></b></div>
 </div>
+<button id="memberSubmit">Sign in →</button>
 <div id="admin" hidden>
 <label for="studio-key">Super admin key</label>
 <input id="studio-key" name="key" type="password" autocomplete="current-password" disabled required placeholder="Enter your studio key">
@@ -32,6 +35,21 @@
 <p id="empty" hidden>No matching apps. Try another search.</p>
 </main>
 <dialog aria-labelledby="title"><form method="dialog"><button aria-label="Close">×</button></form><h2 id="title"></h2><div id="tool"></div></dialog>
+<dialog id="accounts" aria-labelledby="accountTitle">
+<button type="button" id="closeAccounts" aria-label="Close">×</button>
+<h2 id="accountTitle">Create Users</h2>
+<p id="accountStatus" role="status"></p>
+<form id="accountForm" hidden>
+<label>Username<input name="username" maxlength="40" required autocomplete="off"></label>
+<label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></label>
+<fieldset><legend>App access</legend><div id="appChoices"></div></fieldset>
+<p>Portfolio is read-only. External apps require their own sign-in.</p>
+<p id="migration">Creating the first user retires the shared PIN for everyone. Your super-admin key stays active.</p>
+<div class="actions"><button type="button" id="cancelEdit" hidden>Cancel</button><button id="saveAccount">Create user</button></div>
+</form>
+<h3>Studio users</h3>
+<div id="accountList"></div>
+</dialog>
 <script src="session.js"></script>
 <script src="studio.js"></script>
 </html>
