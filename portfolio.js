@@ -230,6 +230,9 @@ function render(data){
  for(const p of data.pages){
   const line=row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
   pageDetails(line,p)
+  line.parentElement.dataset.page=p.id
+  line.parentElement.tabIndex=0
+  line.parentElement.setAttribute("aria-label",p.title+" · Alt + Up or Down to reorder")
  }
  update()
 }
@@ -523,3 +526,100 @@ function renderArchives({archives=[],files,role}){
   button(actions,'Delete forever',()=>change('purge'))
  }
 }
+
+const listPages=$('#pages')
+let dragging=null,savingOrder=false
+function arrange(rows){
+ const before=rows.map(row=>row.getBoundingClientRect().top)
+ rows.forEach((row,i)=>{
+  if(listPages.children[i]!==row)listPages.insertBefore(row,listPages.children[i])
+ })
+ rows.forEach((row,i)=>{
+  if(row===dragging?.row)return
+  row.getAnimations().filter(a=>a.id==='shift').forEach(a=>a.cancel())
+  const dy=before[i]-row.getBoundingClientRect().top
+  if(dy&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+   row.animate([{transform:'translateY('+dy+'px)'},{transform:'none'}],{duration:210,easing:'ease-out',id:'shift'})
+ })
+}
+const persistOrder=previous=>run(async()=>{
+ const ids=Array.from(listPages.children,row=>row.dataset.page)
+ if(previous.every((row,i)=>row.dataset.page===ids[i]))return
+ const model=library
+ savingOrder=true
+ try{
+  await api('reorder',{ids})
+  const pages=new Map(model.pages.map(p=>[p.id,p]))
+  model.pages=ids.map(id=>pages.get(id))
+  if(library!==model)render(await api('library'))
+ }catch(error){
+  if(library===model)arrange(previous)
+  throw error
+ }finally{savingOrder=false}
+})()
+listPages.onkeydown=e=>{
+ if(e.key==='Escape'&&dragging)return finishDrag(false)
+ if(!e.altKey||!['ArrowUp','ArrowDown'].includes(e.key)||!e.target.matches('.row')||dragging||savingOrder)return
+ e.preventDefault()
+ const rows=[...listPages.children],old=[...rows],i=rows.indexOf(e.target),j=i+(e.key==='ArrowUp'?-1:1)
+ if(!rows[j])return
+ rows[i]=rows[j]
+ rows[j]=e.target
+ arrange(rows)
+ e.target.focus()
+ persistOrder(old)
+}
+listPages.onpointerdown=e=>{
+ const row=e.target.closest('.row')
+ if(!row||e.target.closest('button,dialog,a,input')||e.button||!e.isPrimary||dragging||savingOrder||listPages.childElementCount<2)return
+ const d=dragging={row,previous:[...listPages.children],start:e.clientY,y:e.clientY,pointer:e.pointerId}
+ listPages.setPointerCapture(e.pointerId)
+ d.timer=setTimeout(startDrag,300)
+}
+function startDrag(){
+ const d=dragging
+ if(!d||d.active)return
+ d.active=true
+ d.row.classList.add('dragging')
+ d.index=d.previous.indexOf(d.row)
+ d.height=d.row.offsetHeight
+ d.scroll=scrollY
+ movePage()
+}
+function movePage(){
+ const d=dragging
+ if(!d?.active)return
+ if(!d.row.isConnected)return finishDrag(false)
+ const edge=d.y<44?-8:d.y>innerHeight-44?8:0
+ if(edge)scrollBy(0,edge)
+ const offset=d.y-d.start+scrollY-d.scroll
+ const dest=Math.max(0,Math.min(d.previous.length-1,d.index+Math.round(offset/d.height)))
+ if(dest!==d.dest){
+  const rows=d.previous.filter(row=>row!==d.row)
+  rows.splice(dest,0,d.row)
+  arrange(rows)
+  d.dest=dest
+ }
+ d.row.style.transform='translateY('+(offset-(dest-d.index)*d.height)+'px)'
+ d.frame=requestAnimationFrame(movePage)
+}
+listPages.onpointermove=e=>{
+ if(e.pointerId!==dragging?.pointer)return
+ dragging.y=e.clientY
+ if(Math.abs(dragging.y-dragging.start)>5)startDrag()
+}
+function finishDrag(save){
+ const d=dragging
+ if(!d)return
+ clearTimeout(d.timer)
+ cancelAnimationFrame(d.frame)
+ dragging=null
+ if(listPages.hasPointerCapture(d.pointer))listPages.releasePointerCapture(d.pointer)
+ if(!d.active||!d.row.isConnected)return
+ d.row.classList.remove('dragging')
+ d.row.style.transform=''
+ if(save)persistOrder(d.previous)
+ else arrange(d.previous)
+}
+listPages.onpointerup=e=>{if(e.pointerId===dragging?.pointer){if(dragging.active){cancelAnimationFrame(dragging.frame);dragging.y=e.clientY;movePage()}finishDrag(true)}}
+listPages.onlostpointercapture=listPages.onpointercancel=e=>{if(e.pointerId===dragging?.pointer)finishDrag(false)}

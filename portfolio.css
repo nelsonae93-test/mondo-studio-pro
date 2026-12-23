@@ -102,3 +102,15 @@ textarea{display:block;font:inherit;font-weight:400;width:100%;margin-top:7px;pa
 #archiveList summary{cursor:pointer;color:#5034ad;margin:10px 0}
 .archive-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .archive-actions button:last-child{color:#ad3042;background:#fff0f2}
+header img{width:40px}
+#pages{counter-reset:page;position:relative}
+#pages .row{counter-increment:page;position:relative;background:white}
+#pages .row::before{content:counter(page,decimal-leading-zero);color:#787486;font-size:14px;font-variant-numeric:tabular-nums}
+#pages .row>div{grid-template-columns:minmax(110px,1fr) minmax(224px,1fr) auto auto}
+#pages .row>div>span{text-align:left}
+#pages .row,#pages .row>div{cursor:grab;user-select:none;-webkit-touch-callout:none}
+#pages .row>div>strong,#pages .row>div>span{touch-action:pan-x pinch-zoom;padding-block:9px}
+#pages .row.dragging{z-index:2;scale:.96;border-radius:14px;background:#f6f3ff;box-shadow:0 5px 18px #30126b24}
+#pages .dragging,#pages .dragging>div{cursor:grabbing}
+#pages .row:focus-visible{outline:2px solid #603aea;outline-offset:-3px}
+@media(prefers-reduced-motion:no-preference){#pages .row{transition:scale .18s,background .18s,box-shadow .18s}}

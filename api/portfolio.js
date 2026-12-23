@@ -224,6 +224,14 @@ export default async function handler(req,res){
    await save()
    return library()
   }
+  if(action==='reorder'){
+   const byId=new Map(pages.map(p=>[p.id,p]))
+   const {ids}=data
+   check(Array.isArray(ids)&&ids.length===pages.length&&new Set(ids).size===ids.length&&ids.every(id=>byId.has(id)),'Pages changed. Refresh and try again.',409)
+   state.pages=ids.map(id=>byId.get(id))
+   await save()
+   return res.json({ok:true})
+  }
   if(action==='revoke'){
    const page=pages.find(p=>p.id===data.id)
    check(page,'Page unavailable. Refresh the library.',409)
