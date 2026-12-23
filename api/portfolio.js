@@ -91,7 +91,7 @@ export default async function handler(req,res){
   check(secret?.length>=32&&process.env.BLOB_READ_WRITE_TOKEN,'Storage is not configured.',503)
   const token=req.headers.authorization?.slice(7)||''
   const {action}=req.query
-  const owner=!['unlock','read'].includes(action)
+  const owner=!['unlock','read','expiry'].includes(action)
   let role='guest'
   if(owner){
    check(req.headers['x-studio']==='1','Studio sign-in required.',401)
@@ -138,6 +138,10 @@ export default async function handler(req,res){
   const snapshot=source?await new Response(source.stream).text():null
   const state=source?JSON.parse(snapshot):{files:[],pages:[]}
   state.pages=state.pages.filter(p=>p.expires>Date.now())
+  if(action==='expiry'){
+   const page=state.pages.find(p=>p.id===data?.id)
+   return res.json({expires:page?.expires??null})
+  }
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
   const save=()=>writeJSON(index,snapshot,state)

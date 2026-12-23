@@ -30,7 +30,30 @@ function show(name){
  for(const panel of ['login','owner','result','viewer'])$('#'+panel).hidden=panel!==name
  scrollTo(0,0)
 }
+function showInvitationExpiry({expires}){
+ const note=document.createElement('p')
+ note.setAttribute('role','status')
+ note.style.cssText='margin:16px 0 0;font-size:14px;line-height:1.5'
+ $('#login').append(note)
+ const deadline=new Date(expires)
+ const stamp=deadline.toLocaleString(undefined,{dateStyle:'long',timeStyle:'short'})
+ function refresh(){
+  const now=new Date()
+  if(!expires||deadline<=now){
+   note.textContent=expires?'Expired on '+stamp:'This invitation has expired or is unavailable.'
+   return
+  }
+  const day=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())
+  const days=(day(deadline)-day(now))/86400000
+  const remaining=days===0?'Expires today':'Expires in '+days+(days===1?' day':' days')
+  note.textContent=remaining+' · '+stamp
+  const midnight=new Date(now).setHours(24,0,0,0)
+  setTimeout(refresh,Math.min(midnight,+deadline)-now+50)
+ }
+ refresh()
+}
 if(id){
+ api('expiry',{id}).then(showInvitationExpiry).catch(()=>{})
  show('login')
  $('header a').hidden=true
  $('#login h1').textContent='Private portfolio'
