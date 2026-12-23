@@ -177,18 +177,33 @@ const filesPanel=$('#files')
 filesPanel.tabIndex=0
 filesPanel.setAttribute('role','region')
 filesPanel.setAttribute('aria-label','Portfolio PDFs')
+for(const panel of [filesPanel,$('#pages')]){
 let idle
-filesPanel.addEventListener('scroll',()=>{
- filesPanel.classList.add('scrolling')
+panel.addEventListener('scroll',()=>{
+ panel.classList.add('scrolling')
  clearTimeout(idle)
- idle=setTimeout(()=>filesPanel.classList.remove('scrolling'),800)
+ idle=setTimeout(()=>panel.classList.remove('scrolling'),800)
 },{passive:true})
+}
+const pageHeight=new ResizeObserver(()=>{
+ const pages=$('#pages')
+ if(pages.firstElementChild)pages.style.maxHeight=pages.firstElementChild.offsetHeight*10+'px'
+})
+const mobileLayout=matchMedia('(max-width:740px)')
+function positionArchive(){
+ const parent=mobileLayout.matches?$('#owner'):$('.side')
+ parent.append($('#archives'))
+}
+positionArchive()
+mobileLayout.addEventListener('change',positionArchive)
 const heights=new ResizeObserver(()=>{
  const rows=[...filesPanel.children].slice(0,4)
  if(rows.length===4)filesPanel.style.maxHeight=rows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0)+'px'
 })
 function render(data){
  $('main').append($('#error'))
+ pageHeight.disconnect()
+ $('#pages').style.maxHeight=''
  heights.disconnect()
  filesPanel.style.maxHeight=''
 
@@ -231,6 +246,7 @@ function render(data){
  for(const p of data.pages){
   const line=row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
   pageDetails(line,p)
+  if(p===data.pages[0]&&data.pages.length>10)pageHeight.observe(line.parentElement)
   line.parentElement.dataset.page=p.id
   line.parentElement.tabIndex=0
   line.parentElement.setAttribute("aria-label",p.title+" · Alt + Up or Down to reorder")
@@ -622,7 +638,7 @@ function startDrag(){
  d.row.classList.add('dragging')
  d.index=d.previous.indexOf(d.row)
  d.height=d.row.offsetHeight
- d.scroll=scrollY
+ d.scroll=scrollY+listPages.scrollTop
  movePage()
 }
 function movePage(){
@@ -630,8 +646,12 @@ function movePage(){
  if(!d?.active)return
  if(!d.row.isConnected)return finishDrag(false)
  const edge=d.y<44?-8:d.y>innerHeight-44?8:0
- if(edge)scrollBy(0,edge)
- const offset=d.y-d.start+scrollY-d.scroll
+ const bounds=listPages.getBoundingClientRect()
+ const previous=listPages.scrollTop
+ if(d.y<Math.max(0,bounds.top)+36)listPages.scrollTop-=8
+ else if(d.y>Math.min(innerHeight,bounds.bottom)-36)listPages.scrollTop+=8
+ if(edge&&previous===listPages.scrollTop)scrollBy(0,edge)
+ const offset=d.y-d.start+scrollY+listPages.scrollTop-d.scroll
  const dest=Math.max(0,Math.min(d.previous.length-1,d.index+Math.round(offset/d.height)))
  if(dest!==d.dest){
   const rows=d.previous.filter(row=>row!==d.row)
