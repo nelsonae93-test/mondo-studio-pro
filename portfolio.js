@@ -422,10 +422,10 @@ function pageDetails(line,page){
   visibility.removeAttribute('title')
  }
  updateVisibility()
- pageHint(link,()=>page.disabled?'Enable the link before copying it':'Copy the private page link')
- pageHint(editPage,()=>'View credentials and edit expiry or remarks')
- pageHint(visibility,()=>page.disabled?'Enable this link for viewers':'Disable this link without archiving it')
- pageHint(line.nextElementSibling,()=>'Revoke access and move this page to Archives')
+ pageHint(link,'Copy link')
+ pageHint(editPage,'View & Edit')
+ pageHint(visibility,'Enable/Disable')
+ pageHint(line.nextElementSibling,'Archive')
  const chain=link.querySelector('path').getAttribute('d')
  const access=add(box,'section')
  modal.onclose=()=>{
@@ -751,7 +751,7 @@ function pageHint(control,message){
  function showTip(){
   clearPageTip()
   tipOwner=control
-  pageTip.textContent=message()
+  pageTip.textContent=message
   control.setAttribute('aria-describedby',pageTip.id)
   pageTip.hidden=false
   const r=control.getBoundingClientRect()
