@@ -88,7 +88,9 @@ $('#lock').onclick=()=>location.reload()
 const tomorrow=new Date(Date.now()+86400000)
 $('#expiry').value=new Date(+tomorrow-tomorrow.getTimezoneOffset()*60000).toISOString().slice(0,16)
 function update(){
- $('#count').textContent=!library.files.length?'No PDFs in the library yet.':selected.size+' of '+library.files.length+' PDFs selected'
+ const pdfCount=n=>n+(n===1?' PDF':' PDFs')
+ $('#total').textContent=pdfCount(library.files.length)
+ $('#count').textContent=pdfCount(selected.size)+' selected'
  $('#create button').disabled=!selected.size
  $('#all').textContent=selected.size&&selected.size===library.files.length?'Clear selection':'Select all'
  $('#all').disabled=!library.files.length

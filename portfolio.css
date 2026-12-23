@@ -77,3 +77,8 @@ textarea{display:block;font:inherit;font-weight:400;width:100%;margin-top:7px;pa
 #pages dialog .credential-icon{display:grid;place-items:center;padding:0;flex:none;width:36px;height:36px}
 #pages dialog .credential-icon[aria-label="Copied"]{color:#126641;background:#dcf6e9}
 #copy-notice:not(:empty){position:fixed;bottom:calc(24px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#211f29;color:white;font-weight:500;padding:12px 22px;border-radius:14px;box-shadow:0 5px 20px #211f2926;pointer-events:none;z-index:10}
+
+.library-heading{flex-wrap:wrap}
+.library-heading>.line{margin-left:auto;gap:10px}
+#total{font-size:14px;color:#636275;white-space:nowrap}
+#pages{margin-top:20px}

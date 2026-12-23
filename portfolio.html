@@ -19,12 +19,12 @@
 <div class="line"><h1>Portfolio library</h1><button class="quiet" id="logout">Sign out</button></div>
 <div class="layout">
 <section class="panel">
-<div class="line"><h2>PDFs</h2><button class="quiet" id="all">Select all</button></div>
+<div class="line library-heading"><h2>Portfolios</h2><div class="line"><span id="total" aria-live="polite"></span><button class="quiet" id="all">Select all</button></div></div>
 <label class="drop" id="drop">＋ Add PDFs<input hidden type="file" multiple accept="application/pdf,.pdf" id="upload"><span>Choose files or drop them here · 50 MB each</span></label>
 <div id="files"></div>
 </section>
 <form id="create" class="panel">
-<h2>Private page</h2>
+<h2>Create Private Page</h2>
 <label>Page title<input id="name" required maxlength="100" placeholder="Client presentation"></label>
 <label>Remarks (optional)<textarea id="remarks" maxlength="2000" rows="3" placeholder="Add notes about this portfolio"></textarea></label>
 <label class="sharing"><input type="checkbox" id="shareRemarks">Show remarks to invited viewers</label>
