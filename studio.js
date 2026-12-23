@@ -81,7 +81,22 @@ apps.push({
  <path d="M78 75l32 14-14 5-6 14Z" stroke="#e32b44" stroke-width="3" stroke-linejoin="round" fill="white"/>`
 })
 document.querySelector('small').textContent=apps.length
-const order=['Mondo Portfolio','Website Portal','Mondo QR Suite','Mondo Workflow']
+apps.push({
+ name:'Create Users',colors:['#ffe4c8','#ffb443','#ef570c'],
+ icon:`<g transform="rotate(-8 60 60)">
+ <circle cx="50" cy="35" r="23" stroke="#fff9"/>
+ <path d="M8 90a42 32 0 0 1 84 0q0 12-12 12H20Q8 102 8 90" stroke="#fff9"/>
+ <circle cx="87" cy="83" r="24" fill="white"/>
+ <path d="M87 71v24M75 83h24" stroke="#f77814" stroke-width="7" stroke-linecap="round"/></g>`
+},{
+ name:'HostGator',colors:['#fff1bd','#458dee','#103c98'],
+ icon:`<g transform="rotate(8 60 60)">
+ <rect x="13" y="16" width="94" height="39" rx="12" stroke="#fff9"/>
+ <rect x="13" y="62" width="94" height="39" rx="12" stroke="#fff9"/>
+ <g stroke="#fff" stroke-width="6" stroke-linecap="round"><path d="M28 36h27M28 82h27"/></g>
+ <g fill="#ffcd32"><circle cx="88" cy="36" r="7"/><circle cx="88" cy="82" r="7"/></g></g>`
+})
+const order=['Mondo Portfolio','Website Portal','Mondo QR Suite','Mondo Workflow','Create Users','HostGator']
 apps.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name))
 apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
   const card = document.createElement('button')
@@ -97,6 +112,7 @@ apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
     </span>
     <strong>${name}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5h13v13"/></svg></strong>`
   card.onclick = () => {
+    if(name==='HostGator')return window.open('https://www.hostgator.com/my-account/login','_blank','noopener,noreferrer')
     if(name==='Website Portal')return window.open(portalUrl,'_blank','noopener,noreferrer')
     if (name === 'Mondo Portfolio') return location.assign(location.hostname.startsWith('nelsonae93-test-mondo-studio-pro') ? 'https://mondo-studio-pro.vercel.app/portfolio.html' : '/portfolio.html')
     document.querySelector('#title').textContent = name
