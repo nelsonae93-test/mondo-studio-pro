@@ -356,7 +356,7 @@ function render(data){
  $('#create').hidden=data.role!=='admin'
  $('#all').hidden=data.role!=='admin'
  $('.layout').style.display=data.role==='admin'?'':'block'
- $('#owner h1').textContent=data.role==='admin'?'Portfolio library':'Portfolio library · Read only'
+ $('#owner h1').textContent=data.role==='admin'?'Portfolio Library':'Portfolio Library · Read only'
  $('#drop').hidden=data.role!=='admin'
  $('#pages').parentElement.hidden=data.role!=='admin'
  if(!data.files.length&&data.role!=='admin')$('#count').textContent='No PDFs available.'

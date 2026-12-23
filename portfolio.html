@@ -9,14 +9,14 @@
 <main>
 <form hidden id="login" class="panel narrow">
 <div class="badge">M</div>
-<h1>Portfolio library</h1>
+<h1>Portfolio Library</h1>
 <p>Enter the access key and PIN from your invitation.</p>
 <div class="login-field"><label for="key">Access key</label><div class="share-field"><input type="password" required autocomplete="off" id="key"></div></div>
 <div class="login-field" hidden id="pinLabel"><label for="pin">PIN</label><div class="share-field"><input type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" id="pin"></div></div>
 <button>View portfolio →</button>
 </form>
 <div hidden id="owner">
-<div class="line"><h1>Portfolio library</h1><button class="quiet" id="toggleLibrary" aria-controls="libraryPanels" aria-expanded="true" aria-label="Portfolio library panels">
+<div class="line"><h1>Portfolio Library</h1><button class="quiet" id="toggleLibrary" aria-controls="libraryPanels" aria-expanded="true" aria-label="Portfolio Library panels">
 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
 </button></div>
 <div class="layout" id="libraryPanels">
@@ -32,7 +32,7 @@
 </section>
 <div class="side">
 <form id="create" class="panel">
-<h2>Create Private Page</h2>
+<h2>Create Page</h2>
 <label>Page title<input id="name" required maxlength="100" placeholder="Client presentation"></label>
 <label>Remarks (optional)<textarea id="remarks" maxlength="2000" rows="3" placeholder="Add notes about this portfolio"></textarea></label>
 <label class="sharing"><input type="checkbox" id="shareRemarks">Show remarks to invited viewers</label>
@@ -48,10 +48,10 @@ Archives <span id="archiveCount"></span><span aria-hidden="true">›</span></but
 <div id="archiveList"></div>
 </dialog>
 </div></div>
-<section class="panel"><h2>Active pages</h2><div id="pages"></div></section>
+<section class="panel"><h2>Active Pages</h2><div id="pages"></div></section>
 </div>
 <section id="result" hidden class="panel narrow">
-<h1>Ready to share</h1><p>You can retrieve these details under Active pages. Send the PIN separately.</p>
+<h1>Ready to share</h1><p>You can retrieve these details under Active Pages. Send the PIN separately.</p>
 <label for="url">Private link</label><div class="share-field"><input readonly id="url"></div>
 <label for="code">Access key</label><div class="share-field"><input readonly id="code"></div>
 <label for="number">PIN</label><div class="share-field"><input readonly id="number"></div>

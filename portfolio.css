@@ -224,3 +224,10 @@ body:has(#owner[hidden]) header :is(a,#logout){display:none}
  #pdfPanel{min-height:390px}
  #pdfPanel:has(#drop:not([hidden])){min-height:527px}
 }
+
+@media(min-width:741px){
+ #libraryPanels{align-items:stretch}
+ #libraryPanels .side{display:grid;grid-template-rows:1fr auto;gap:20px;margin-block:20px}
+ #libraryPanels .side>.panel{margin-block:0}
+ #create{display:grid;grid-template-columns:minmax(0,1fr);align-content:space-between}
+}
