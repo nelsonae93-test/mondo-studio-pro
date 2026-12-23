@@ -211,3 +211,4 @@ body:has(#owner[hidden]) header :is(a,#logout){display:none}
  header{flex-wrap:wrap}
  #logout{font-size:13px}
 }
+#files label > div > span{color:#805ac7}
