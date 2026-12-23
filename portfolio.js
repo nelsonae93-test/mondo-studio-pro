@@ -333,11 +333,14 @@ function positionArchive(){
 }
 positionArchive()
 mobileLayout.addEventListener('change',positionArchive)
-const visiblePdfRows=5
-const heights=new ResizeObserver(()=>{
+function sizePdfList(){
+ const visiblePdfRows=mobileLayout.matches?3:5
+ if(filesPanel.children.length<=visiblePdfRows){filesPanel.style.maxHeight="";return}
  const rows=[...filesPanel.children].slice(0,visiblePdfRows)
  if(rows.length===visiblePdfRows)filesPanel.style.maxHeight=rows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0)+'px'
-})
+}
+const heights=new ResizeObserver(sizePdfList)
+mobileLayout.addEventListener('change',sizePdfList)
 function render(data){
  $('main').append($('#error'))
  pageHeight.disconnect()
@@ -380,8 +383,8 @@ function render(data){
   input.onchange=()=>{input.checked?selected.add(f.id):selected.delete(f.id);update()}
   if(data.role==='admin')text.prepend(input)
  }
- if(data.files.length>visiblePdfRows){
-  for(const row of [...filesPanel.children].slice(0,visiblePdfRows))heights.observe(row)
+ if(data.files.length>3){
+  for(const row of [...filesPanel.children].slice(0,5))heights.observe(row)
  }
  for(const p of data.pages){
   const line=row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))

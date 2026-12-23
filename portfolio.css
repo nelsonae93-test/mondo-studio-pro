@@ -212,3 +212,15 @@ body:has(#owner[hidden]) header :is(a,#logout){display:none}
  #logout{font-size:13px}
 }
 #files label > div > span{color:#805ac7}
+#logout svg{display:none}
+@media(max-width:740px){
+ #logout{display:grid;place-items:center;font-size:0;width:40px;height:40px;padding:0;flex:none}
+ #logout svg{display:block}
+ #files .row{position:relative}
+ #files .row label{display:flex;flex-wrap:wrap;flex:1 1 100%}
+ #files label .cover{flex:0 0 110px}
+ #files label > div:last-child{flex:0 0 100%;overflow-wrap:anywhere}
+ #files .row button.credential-icon{position:absolute;top:25px;right:0}
+ #pdfPanel{min-height:390px}
+ #pdfPanel:has(#drop:not([hidden])){min-height:527px}
+}
