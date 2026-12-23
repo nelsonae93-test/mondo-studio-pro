@@ -99,6 +99,7 @@ $('#login').onsubmit=run(async()=>{
   show('viewer')
   const expire=()=>{
    if(Date.now()>=page.expires){
+    leaveScreen()
     URL.revokeObjectURL(objectURL)
     $('iframe').src='about:blank'
     token=''
@@ -393,7 +394,8 @@ function pageDetails(line,page){
  function updateVisibility(){
   link.disabled=!!page.disabled
   visibility.classList.toggle('paused',!!page.disabled)
-  title.textContent=page.title+(page.disabled?' · Disabled':'')
+  title.textContent=page.title
+  if(page.disabled)add(title,'em',' · Disabled')
   icon(visibility,page.disabled?'Enable link':'Disable link',page.disabled?eye+'<path d="M3 3l18 18"/>':eye)
  }
  updateVisibility()
@@ -424,8 +426,23 @@ function pageDetails(line,page){
     if(!modal.open||request!==generation)return
     for(const [label,value] of [['Key',key],['PIN',pin]]){
      const row=add(rows,'section')
-     add(row,'code',label+' · '+value)
-     copy(row,'Copy '+label,value)
+     let current=value
+     const code=add(row,'code',label+' · '+current)
+     if(label==='PIN'){
+      const rotate=button(row,'',async()=>{
+       if(!confirm('Generate a new PIN? The previous PIN and viewer sessions will stop working.'))return
+       rotate.disabled=toggle.disabled=true
+       try{
+        const result=await api('newPin',{id})
+        current=result.pin
+        code.textContent='PIN · '+current
+        code.setAttribute('role','status')
+        code.title='New PIN'
+       }finally{rotate.disabled=toggle.disabled=false}
+      })
+      icon(rotate,'Generate new PIN','<path d="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6M4 14a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/>')
+     }
+     copy(row,'Copy '+label,()=>current)
     }
     toggle.textContent='Hide'
    }finally{toggle.disabled=false}
@@ -454,6 +471,28 @@ function pageDetails(line,page){
    }
   })
  }
+ const expiryBox=add(box,'div')
+ expiryBox.className='edit-expiry'
+ const expires=add(add(expiryBox,'label','Expires at · local time'),'input')
+ expires.type='datetime-local'
+ expires.required=true
+ const resetExpiry=()=>{
+  const d=new Date(page.expires)
+  expires.value=new Date(+d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)
+ }
+ resetExpiry()
+ modal.addEventListener('close',resetExpiry)
+ const saveDate=button(expiryBox,'Update expiry',async()=>{
+  if(!expires.reportValidity())return
+  saveDate.disabled=true
+  try{
+   const result=await api('changeExpiry',{id,expires:+new Date(expires.value)})
+   page.expires=result.expires
+   line.querySelector(':scope > span').textContent='Expires '+date(page.expires)
+   saveDate.textContent='Updated ✓'
+   setTimeout(()=>saveDate.textContent='Update expiry',1800)
+  }finally{saveDate.disabled=false}
+ })
  const note=add(box,'section')
  note.className='note'
  add(note,'b','Remarks'+(page.remarks?(page.shareRemarks?' · Shared with viewers':' · Admin only'):''))
@@ -623,3 +662,24 @@ function finishDrag(save){
 }
 listPages.onpointerup=e=>{if(e.pointerId===dragging?.pointer){if(dragging.active){cancelAnimationFrame(dragging.frame);dragging.y=e.clientY;movePage()}finishDrag(true)}}
 listPages.onlostpointercapture=listPages.onpointercancel=e=>{if(e.pointerId===dragging?.pointer)finishDrag(false)}
+
+const reader=$('#reader')
+function updateScreen(){
+ const full=document.fullscreenElement===reader||reader.classList.contains('expanded')
+ $('#expand span').textContent=full?'Exit Full Screen':'Full Screen'
+ document.body.classList.toggle('reading-full',full)
+}
+function leaveScreen(){
+ if(document.fullscreenElement===reader)document.exitFullscreen()
+ reader.classList.remove('expanded')
+ updateScreen()
+}
+$('#expand').onclick=async()=>{
+ if(document.fullscreenElement===reader||reader.classList.contains('expanded'))return leaveScreen()
+ try{await reader.requestFullscreen()}catch{reader.classList.add('expanded')}
+ updateScreen()
+}
+document.addEventListener('fullscreenchange',updateScreen)
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&reader.classList.contains('expanded'))leaveScreen()
+})

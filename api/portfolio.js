@@ -192,9 +192,28 @@ export default async function handler(req,res){
    await save()
    return res.json({id,key,pin,expires})
   }
-  if(['visibility','credentials','restore','replace','remarks'].includes(action)){
+  if(['changeExpiry','newPin','visibility','credentials','restore','replace','remarks'].includes(action)){
    const p=pages.find(page=>page.id===data.id)
    check(p,'Page expired or unavailable.',410)
+   if(action==='changeExpiry'){
+    const expires=data.expires
+    check(Number.isSafeInteger(expires)&&expires>Date.now()&&expires<=Date.now()+365*86400000,'Choose a future expiry within one year.',400)
+    p.expires=expires
+    await save()
+    return res.json({expires})
+   }
+   if(action==='newPin'){
+    check(p.vault,'Save the credentials first.',409)
+    const old=reveal(p)
+    let pin
+    do{pin=String(randomInt(1000000)).padStart(6,'0')}while(pin===old.pin)
+    p.vault=seal(p.id,old.key,pin)
+    p.proof=sign([p.id,old.key,pin])
+    p.version=random()
+    p.attempts=p.until=0
+    await save()
+    return res.json({pin})
+   }
    if(action==='credentials'){
     check(p.vault,'Original credentials were not saved.',404)
     return res.json(reveal(p))
