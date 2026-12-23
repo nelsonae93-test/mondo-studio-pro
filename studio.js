@@ -81,6 +81,8 @@ apps.push({
  <path d="M78 75l32 14-14 5-6 14Z" stroke="#e32b44" stroke-width="3" stroke-linejoin="round" fill="white"/>`
 })
 document.querySelector('small').textContent=apps.length
+const order=['Mondo Portfolio','Website Portal','Mondo QR Suite','Mondo Workflow']
+apps.sort((a,b)=>order.indexOf(a.name)-order.indexOf(b.name))
 apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
   const card = document.createElement('button')
   card.className = 'card'
@@ -96,7 +98,7 @@ apps.forEach(({name, colors:[bg,light,dark], icon}, i) => {
     <strong>${name}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5h13v13"/></svg></strong>`
   card.onclick = () => {
     if(name==='Website Portal')return window.open(portalUrl,'_blank','noopener,noreferrer')
-    if (i === 0) return location.assign(location.hostname.startsWith('nelsonae93-test-mondo-studio-pro') ? 'https://mondo-studio-pro.vercel.app/portfolio.html' : '/portfolio.html')
+    if (name === 'Mondo Portfolio') return location.assign(location.hostname.startsWith('nelsonae93-test-mondo-studio-pro') ? 'https://mondo-studio-pro.vercel.app/portfolio.html' : '/portfolio.html')
     document.querySelector('#title').textContent = name
     document.querySelector('#tool').textContent = 'Coming soon'
     dialog.showModal()
