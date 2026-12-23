@@ -247,6 +247,12 @@ if(!id)run(async()=>{
  show('owner')
 })()
 
+const copyNotice=document.createElement('div')
+copyNotice.id='copy-notice'
+copyNotice.setAttribute('role','status')
+document.body.append(copyNotice)
+let noticeTimer
+
 function pageDetails(line,page){
  const id=page.id
  const url=location.origin+'/portfolio.html?view='+id
@@ -296,6 +302,9 @@ function pageDetails(line,page){
  let resetIcon
  const link=button(actions,'',async()=>{
   await navigator.clipboard.writeText(url)
+  clearTimeout(noticeTimer)
+  copyNotice.textContent='Link copied'
+  noticeTimer=setTimeout(()=>copyNotice.textContent='',2200)
   clearTimeout(resetIcon)
   link.classList.add('copied')
   link.title='Link copied'
