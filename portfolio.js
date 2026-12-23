@@ -7,6 +7,8 @@ function run(fn){
   e?.preventDefault()
   $('#error').textContent=''
   try{await fn(e)}catch(error){
+   const host=document.querySelector('dialog[open]')||$('main')
+   host.append($('#error'))
    $('#error').textContent=error.message
    clearTimeout(errorTimer)
    errorTimer=setTimeout(()=>$('#error').textContent='',6000)
@@ -126,7 +128,25 @@ const visible=new IntersectionObserver(entries=>{
   }).catch(()=>{covers.delete(id);box.title='Preview unavailable'})
  }
 })
+const filesPanel=$('#files')
+filesPanel.tabIndex=0
+filesPanel.setAttribute('role','region')
+filesPanel.setAttribute('aria-label','Portfolio PDFs')
+let idle
+filesPanel.addEventListener('scroll',()=>{
+ filesPanel.classList.add('scrolling')
+ clearTimeout(idle)
+ idle=setTimeout(()=>filesPanel.classList.remove('scrolling'),800)
+},{passive:true})
+const heights=new ResizeObserver(()=>{
+ const rows=[...filesPanel.children].slice(0,4)
+ if(rows.length===4)filesPanel.style.maxHeight=rows.reduce((sum,row)=>sum+row.getBoundingClientRect().height,0)+'px'
+})
 function render(data){
+ $('main').append($('#error'))
+ heights.disconnect()
+ filesPanel.style.maxHeight=''
+
  visible.disconnect()
  library=data
  $('#create').hidden=data.role!=='admin'
@@ -158,6 +178,9 @@ function render(data){
   input.checked=selected.has(f.id)
   input.onchange=()=>{input.checked?selected.add(f.id):selected.delete(f.id);update()}
   if(data.role==='admin')text.prepend(input)
+ }
+ if(data.files.length>4){
+  for(const row of [...filesPanel.children].slice(0,4))heights.observe(row)
  }
  for(const p of data.pages){
   const line=row('#pages',p.title,'Expires '+date(p.expires),'Revoke',async()=>render(await api('revoke',{id:p.id})))
@@ -247,11 +270,19 @@ function pageDetails(line,page){
    setTimeout(()=>b.textContent=title,1500)
   })
  }
- const box=add(line,'section')
+ const title=add(line,'strong',page.title)
+ title.title=page.title
+ line.firstChild.replaceWith(title)
+ const modal=add(line,'dialog')
+ modal.addEventListener('close',()=>{if(modal.contains($('#error')))$('main').append($('#error'))})
+ const close=button(modal,'Close',()=>modal.close())
+ close.style.float='right'
+ add(modal,'h2',page.title)
+ const box=add(modal,'section')
  box.className='details'
  const actions=add(line,'section')
  actions.className='page-links'
- line.firstChild.after(actions)
+
  const link=add(actions,'a')
  link.title='Open private page in a new tab'
  link.setAttribute('aria-label',link.title)
@@ -261,6 +292,16 @@ function pageDetails(line,page){
  link.rel='noopener'
  copy(actions,'Copy link',url)
  const access=add(box,'section')
+ button(line,'Key & PIN',()=>{
+  modal.showModal()
+  if(page.saved&&!access.dataset.shown)box.querySelector(':scope > button').click()
+ })
+ modal.onclose=()=>{
+  if(access.dataset.shown)box.querySelector(':scope > button').click()
+  for(const input of access.querySelectorAll('input'))input.value=''
+  box.querySelector('.editor button:last-child')?.click()
+ }
+
  access.className='access'
  if(page.saved){
   const toggle=button(box,'Show key & PIN',async()=>{
@@ -271,6 +312,7 @@ function pageDetails(line,page){
     return
    }
    const {key,pin}=await api('credentials',{id})
+   if(!modal.open)return
    access.replaceChildren()
    access.dataset.shown='yes'
    for(const [label,value] of [['Key',key],['PIN',pin]]){
@@ -299,6 +341,13 @@ function pageDetails(line,page){
    }
   })
  }
+ const remarks=button(line,page.remarks||'Add remarks',()=>{
+  modal.showModal()
+  edit.click()
+ })
+ remarks.className='quiet remarks'
+ remarks.title=page.remarks||'Add remarks'
+ remarks.setAttribute('aria-label','Edit remarks')
  const note=add(box,'section')
  note.className='note'
  add(note,'b','Remarks'+(page.remarks?(page.shareRemarks?' · Shared with viewers':' · Admin only'):''))
