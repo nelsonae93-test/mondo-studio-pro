@@ -15,7 +15,7 @@ document.querySelector('#logout').onclick=async()=>{
 
 // Refresh open Studio screens when a member session is revoked or changed.
 if(!invited){
- const active=()=>document.querySelector('#owner:not([hidden]),main:not([hidden]) #grid')
+ const active=()=>document.querySelector('#accounts,#owner:not([hidden]),main:not([hidden]) #grid')
  async function verifySession(){
   if(document.hidden||!active())return
   try{

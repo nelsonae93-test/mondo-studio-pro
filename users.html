@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Create Users · Mondo Studio</title>
+<link rel="stylesheet" href="studio.css">
+<main id="accounts">
+<header><a href="/"><img src="monogram.svg" alt="" width="32">Studio home</a><button id="logout">Sign out</button></header>
+<h1>Create Users</h1>
+<p id="accountStatus" role="status">Loading users…</p>
+<div class="user-columns" hidden>
+<article>
+<h2 id="editorTitle">New user</h2>
+<form id="accountForm" hidden>
+<label>Username<input name="username" maxlength="40" required autocomplete="off"></label>
+<label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></label>
+<label>Designation<select name="designation"><option>Limited</option><option>Admin</option></select></label>
+<p>Admins can approve app requests. Only super admins can manage users.</p>
+<fieldset><legend>App access</legend><div id="appChoices"></div></fieldset>
+<p>Portfolio includes editing and restoring items. Only super admins can delete archived pages forever. HostGator opens its own sign-in page.</p>
+<div class="actions"><button type="button" id="cancelEdit" hidden>Cancel</button><button id="saveAccount">Create user</button></div>
+</form>
+</article>
+<article>
+<h2>Studio users</h2>
+<div id="accountList"></div>
+</article>
+</div>
+</main>
+<script src="apps.js"></script>
+<script src="session.js"></script>
+<script src="users.js"></script>
+</html>

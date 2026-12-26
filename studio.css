@@ -78,9 +78,18 @@ output{overflow-wrap:anywhere}
  .card .art{height:clamp(155px,15vw,195px)}
 }
 
-#accounts{width:min(560px,94vw);max-height:90dvh;padding:clamp(18px,4vw,30px)}
-#accounts button{font-size:15px;background:#f1edff;color:#5034ad}
-#closeAccounts{float:right}
+#accounts{margin:32px auto;width:min(1160px,92%)}
+#accounts header,#accounts a{display:flex;align-items:center;gap:10px}
+#accounts header{justify-content:space-between;margin-bottom:32px}
+#accounts a{color:#5034ad;text-decoration:none;font-weight:550}
+#accounts h1{font-size:clamp(34px,5vw,52px)}
+#accounts button{font-size:15px;background:#f1edff;color:#5034ad;border-radius:10px;padding:10px 15px;margin:0}
+.user-columns{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;margin-top:24px}
+.user-columns article{min-width:0;background:white;border:1px solid #e7e5ef;border-radius:22px;padding:clamp(18px,3vw,32px)}
+#accountList{margin-top:16px}
+#accountList strong{display:block;font-size:17px;margin:0;letter-spacing:-.02em}
+#appChoices span{display:flex}
+@media(max-width:800px){.user-columns{grid-template-columns:1fr}}
 #accounts p{font-size:14px;line-height:1.45;margin:8px 0}
 #accountStatus{color:#934018}
 #accountForm{float:none;clear:both;padding-top:12px}

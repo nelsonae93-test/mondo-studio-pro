@@ -37,28 +37,13 @@
 <p id="empty" hidden>No matching apps. Try another search.</p>
 </main>
 <dialog aria-labelledby="title"><form method="dialog"><button aria-label="Close">×</button></form><h2 id="title"></h2><div id="tool"></div></dialog>
-<dialog id="accounts" aria-labelledby="accountTitle">
-<button type="button" id="closeAccounts" aria-label="Close">×</button>
-<h2 id="accountTitle">Create Users</h2>
-<p id="accountStatus" role="status"></p>
-<form id="accountForm" hidden>
-<label>Username<input name="username" maxlength="40" required autocomplete="off"></label>
-<label>PIN<input name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password"></label>
-<label>Designation<select name="designation"><option>Limited</option><option>Admin</option></select></label>
-<p>Admins can approve app requests. Only super admins can manage users.</p>
-<fieldset><legend>App access</legend><div id="appChoices"></div></fieldset>
-<p>Portfolio includes editing and restoring items. Only super admins can delete archived pages forever. HostGator opens its own sign-in page.</p>
-<div class="actions"><button type="button" id="cancelEdit" hidden>Cancel</button><button id="saveAccount">Create user</button></div>
-</form>
-<h3>Studio users</h3>
-<div id="accountList"></div>
-</dialog>
 <dialog id="inbox" aria-labelledby="inboxTitle">
 <form method="dialog"><button aria-label="Close">×</button></form>
 <h2 id="inboxTitle">Notifications</h2>
 <p role="status" id="inboxStatus"></p>
 <div id="inboxBody"></div>
 </dialog>
+<script src="apps.js"></script>
 <script src="session.js"></script>
 <script src="studio.js"></script>
 </html>
