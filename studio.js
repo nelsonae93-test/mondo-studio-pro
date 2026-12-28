@@ -414,3 +414,21 @@ function setupAccess(form,paused){
   if(confirm('Sign out all Studio users on every device, including yourself?'))apply('logoutAll',{})
  }
 }
+
+const menuButton=document.querySelector('#studioMenu')
+const actions=document.querySelector('#studioActions')
+function closeActions(){menuButton.setAttribute('aria-expanded','false')}
+menuButton.onclick=()=>menuButton.setAttribute('aria-expanded',String(menuButton.getAttribute('aria-expanded')!=='true'))
+document.addEventListener('click',event=>{
+ if(!menuButton.contains(event.target))closeActions()
+})
+document.addEventListener('focusin',event=>{
+ if(!actions.contains(event.target)&&event.target!==menuButton)closeActions()
+})
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&menuButton.getAttribute('aria-expanded')==='true'){
+  closeActions()
+  menuButton.focus()
+ }
+})
+matchMedia('(max-width:1040px)').addEventListener('change',closeActions)
