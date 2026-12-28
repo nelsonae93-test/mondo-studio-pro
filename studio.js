@@ -219,3 +219,23 @@ function startInbox(session){
  setInterval(poll,30000)
  poll()
 }
+
+const ambientGrid=document.querySelector('#ambientGrid')
+const hoverGrid=matchMedia('(any-hover:hover) and (prefers-reduced-motion:no-preference)')
+let gridFrame
+function clearGrid(){
+ cancelAnimationFrame(gridFrame)
+ ambientGrid.classList.remove('active')
+}
+window.addEventListener('pointermove',event=>{
+ if(home.hidden||event.pointerType!=='mouse'||!hoverGrid.matches)return
+ cancelAnimationFrame(gridFrame)
+ gridFrame=requestAnimationFrame(()=>{
+  ambientGrid.style.setProperty('--x',event.clientX+'px')
+  ambientGrid.style.setProperty('--y',event.clientY+'px')
+  ambientGrid.classList.add('active')
+ })
+})
+document.documentElement.addEventListener('pointerleave',clearGrid)
+window.addEventListener('blur',clearGrid)
+hoverGrid.addEventListener('change',clearGrid)

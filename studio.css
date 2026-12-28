@@ -131,3 +131,20 @@ output{overflow-wrap:anywhere}
 body:has(> main:not([hidden]) + .studio-footer){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
 main[hidden] + .studio-footer{display:none}
 .studio-footer{margin-top:auto;padding:0 20px 24px;text-align:center;text-wrap:balance;color:#686870;font-size:14px;line-height:1.5}
+
+#ambientGrid{position:fixed;inset:0;z-index:-1;pointer-events:none;--line:#544d940c;--point:#62599526}
+#ambientGrid:has(+ main[hidden]){display:none}
+#ambientGrid,#ambientGrid::after{
+ background-image:radial-gradient(circle at 50% 50%,var(--point) 1.2px,transparent 1.6px),
+ linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);
+ background-size:44px 44px;background-position:.5px .5px,22px 22px,22px 22px
+}
+@media(any-hover:hover) and (prefers-reduced-motion:no-preference){
+ #ambientGrid::after{
+  content:"";position:absolute;inset:0;opacity:0;transition:opacity .3s;
+  --line:#7454ec47;--point:#633bea;
+  background-color:#ad92ff24;
+  mask-image:radial-gradient(circle 220px at var(--x,0px) var(--y,0px),black,transparent)
+ }
+ #ambientGrid.active::after{opacity:1}
+}
