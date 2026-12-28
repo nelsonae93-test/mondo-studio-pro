@@ -1,4 +1,3 @@
-const appIcons=new Map()
 const accountForm=document.querySelector('#accountForm')
 const accountStatus=document.querySelector('#accountStatus')
 const accountList=document.querySelector('#accountList')
@@ -64,9 +63,7 @@ async function updateUsers(action,body={}){
    const box=document.createElement('input')
    box.type='checkbox'
    box.value=name
-   const icon=document.createElement('span')
-   icon.innerHTML=appIcons.get(name)
-   label.append(box,icon,name)
+   label.append(box,name)
    options.append(label)
    return box
   })
@@ -114,7 +111,6 @@ async function openUsers(){
   const session=await response.json()
   if(session.role!=='admin')return location.replace('/')
   setTimeout(()=>location.replace('/'),Math.max(0,session.remaining))
-  for(const {name,svg} of studioApps(session.apps,session))appIcons.set(name,svg)
   document.querySelector('.user-columns').hidden=false
   const users=await updateUsers('users')
   const request=new URLSearchParams(location.hash.slice(1))
