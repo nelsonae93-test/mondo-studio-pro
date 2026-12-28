@@ -105,6 +105,7 @@ catalog.forEach(({name,bg,svg})=>{
     </span>
     <strong>${name}<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19 19 5M6 5h13v13"/></svg></strong>`
   card.onclick = () => {
+    if(session.role==='member')fetch('/api/portfolio?action=appOpened',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify({app:name})}).catch(()=>{})
     if(name==='Create Users')return location.assign('/users.html')
     if(name==='HostGator')return window.open('https://www.hostgator.com/my-account/login','_blank','noopener,noreferrer')
     if(name==='Website Portal')return window.open(portalUrl,'_blank','noopener,noreferrer')
@@ -462,70 +463,136 @@ function setupQuickNote(data){
  const entries=list.querySelector('#entries')
  const save=dialog.querySelector('#saveNote')
  const prefix=key+':entry:'
- let current,failed=false
- function openNote(id,text){
+ const picker=list.querySelector('select')
+ const message=list.querySelector('[role=status]')
+ const deleted=list.querySelector('input')
+ const draftPrefix='studio-draft:'+(data.accountId||key)+':'
+ let current,localKey,owner,sequence=0
+ async function api(action,body){
+  const response=await fetch('/api/portfolio?action='+action,{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify({...body,accountId:data.accountId})})
+  const result=await response.json()
+  if(!response.ok)throw Error(result.error||'Unable to load notes.')
+  return result
+ }
+ function openNote(note={},readonly=false){
   list.close()
-  current=id
-  field.value=text
-  save.disabled=!text.trim()
-  status.textContent='Auto-saves in this browser only.'
+  current=note
+  localKey=note.local||draftPrefix+(note.id||crypto.randomUUID())
+  field.value=note.text||''
+  field.readOnly=readonly
+  save.hidden=readonly
+  save.disabled=!field.value.trim()
+  save.textContent=note.local&&!note.local.startsWith(draftPrefix)?'Import & save':'Save'
+  dialog.querySelector('h2').textContent=readonly?'View note':note.id?'Edit note':'Quick note'
+  status.textContent=readonly?'Read only':note.local?'This draft is in this browser. Save to share it with Studio admins.':'Drafts stay here. Studio admins can read saved notes.'
   dialog.showModal()
   field.focus()
  }
- function persist(){
+ field.oninput=()=>{
   save.disabled=!field.value.trim()
-  if(save.disabled){
-   failed=false
-   status.textContent='Empty notes are not saved.'
-   return false
-  }
   try{
-   const value=current===key?field.value:JSON.stringify({text:field.value,time:Date.now()})
-   localStorage.setItem(current,value)
-   failed=false
-   status.textContent='Saved in this browser only.'
-   return true
-  }catch{
-   failed=true
-   status.textContent='Could not save. Copy your note before leaving.'
-   return false
+   if(field.value&&localKey===key)localStorage.setItem(localKey,field.value)
+   else if(field.value)localStorage.setItem(localKey,JSON.stringify({text:field.value,time:Date.now(),id:current.id,version:current.version}))
+   else if(localKey.startsWith(draftPrefix))localStorage.removeItem(localKey)
+   status.textContent='Draft in this browser. Studio admins can read saved notes.'
+  }catch{status.textContent='Draft storage unavailable. Save before closing.'}
+ }
+ save.onclick=async()=>{
+  dialog.inert=true
+  status.textContent='Saving…'
+  try{
+   await api('saveNote',{id:current.id,version:current.version,text:field.value})
+   try{localStorage.removeItem(localKey)}catch{}
+   dialog.close()
+  }catch(e){status.textContent=e.message}
+  finally{dialog.inert=false}
+ }
+ dialog.oncancel=e=>{if(dialog.inert)e.preventDefault()}
+ function addRow(note,mine){
+  const wrap=document.createElement('div')
+  wrap.className='noteRow'
+  const row=document.createElement('button')
+  row.textContent=note.text.slice(0,100)+(note.text.length>100?'…':'')
+  const date=document.createElement('time')
+  date.textContent=(note.local?'Local draft · ':note.deleted?'Deleted · ':'')+(note.time?new Date(note.time).toLocaleString():'Original quick note')
+  row.append(date)
+  wrap.append(row)
+  entries.append(wrap)
+  let start,swiped=false
+  row.onclick=()=>{
+   if(swiped){swiped=false;return}
+   if(wrap.classList.contains('slid'))wrap.classList.remove('slid')
+   else openNote(note,!mine||note.deleted)
+  }
+  if(!mine&&!note.deleted)return
+  const action=document.createElement('button')
+  action.className='noteAction'
+  action.textContent=note.deleted?'Restore':'Delete'
+  wrap.append(action)
+  if(!note.deleted){
+   const reveal=document.createElement('button')
+   reveal.className='reveal'
+   reveal.textContent='•••'
+   reveal.setAttribute('aria-label','Show delete action')
+   reveal.onclick=()=>wrap.classList.toggle('slid')
+   wrap.append(reveal)
+   row.onpointerdown=e=>{start=e.clientX;swiped=false;row.setPointerCapture(e.pointerId)}
+   row.onpointerup=e=>{
+    if(Math.abs(e.clientX-start)>28){
+     swiped=true
+     wrap.classList.toggle('slid',e.clientX<start)
+    }
+   }
+   row.onkeydown=()=>{swiped=false}
+  }else wrap.classList.add('restore')
+  action.onclick=async()=>{
+   if(!note.deleted&&!confirm(note.local?'Move this local draft to Studio trash? It will be uploaded and visible to the super admin for recovery.':'Move this note to Deleted? A super admin can restore it.'))return
+   action.disabled=true
+   try{
+    if(note.local){
+     await api('saveNote',{text:note.text,archiveDraft:true})
+     localStorage.removeItem(note.local)
+    }
+    else await api(note.deleted?'restoreNote':'deleteNote',{owner,id:note.id,version:note.version})
+    await showNotebook()
+   }catch(e){message.textContent=e.message;action.disabled=false}
   }
  }
- function showNotebook(){
-  if(failed&&!persist()){if(!dialog.open)dialog.showModal();return}
+ async function showNotebook(){
+  const ticket=++sequence
   dialog.close()
+  if(!list.open)list.showModal()
   entries.replaceChildren()
+  message.textContent='Loading…'
   try{
-   const notes=[]
-   const original=localStorage.getItem(key)
-   if(original)notes.push({id:key,text:original,time:0})
-   for(const id of Object.keys(localStorage)){
-    if(!id.startsWith(prefix))continue
-    const note=JSON.parse(localStorage.getItem(id))
-    notes.push({...note,id})
-   }
-   notes.sort((a,b)=>b.time-a.time)
-   for(const note of notes){
-    const row=document.createElement('button')
-    row.textContent=note.text.slice(0,100)+(note.text.length>100?'…':'')
-    const date=document.createElement('time')
-    date.textContent=note.time?new Date(note.time).toLocaleString():'Original quick note'
-    row.append(date)
-    row.onclick=()=>openNote(note.id,note.text)
-    entries.append(row)
-   }
-   if(!notes.length)entries.textContent='No saved notes yet.'
-  }catch{entries.textContent='Could not load notes from this browser.'}
-  list.showModal()
+   const result=await api('notebook',{owner})
+   if(ticket!==sequence)return
+   selfId=result.self
+   owner=owner||result.self
+   const mine=owner===result.self
+   picker.hidden=!result.owners.length
+   picker.replaceChildren(...result.owners.map(u=>new Option(u.label,u.id,false,u.id===owner)))
+   deleted.parentElement.hidden=data.role!=='admin'
+   for(const note of result.notes)if(!!note.deleted===deleted.checked)addRow(note,mine)
+   message.textContent=''
+  }catch(e){if(ticket!==sequence)return;message.textContent=e.message}
+  if(!deleted.checked&&(!owner||owner===selfId)){
+   try{
+    for(const local of Object.keys(localStorage)){
+     if(local!==key&&!local.startsWith(prefix)&&!local.startsWith(draftPrefix))continue
+     const raw=localStorage.getItem(local)
+     const note=local===key?{text:raw}:JSON.parse(raw)
+     if(note.text)addRow({...note,local},true)
+    }
+   }catch{message.textContent+=' Could not load browser drafts.'}
+  }
+  if(!entries.children.length&&!message.textContent)message.textContent='No notes here yet.'
  }
- field.oninput=persist
- save.onclick=()=>{if(persist())dialog.close()}
- document.querySelector('#notebook').onclick=showNotebook
- document.querySelector('#allNotes').onclick=showNotebook
- document.querySelector('#quickNote').onclick=document.querySelector('#newNote').onclick=()=>{
-  if(failed){dialog.showModal();return}
-  openNote(prefix+crypto.randomUUID(),'')
- }
+ let selfId
+ picker.onchange=()=>{owner=picker.value;showNotebook()}
+ deleted.onchange=showNotebook
+ document.querySelector('#notebook').onclick=document.querySelector('#allNotes').onclick=()=>{owner=undefined;deleted.checked=false;showNotebook()}
+ document.querySelector('#quickNote').onclick=document.querySelector('#newNote').onclick=()=>openNote()
  const header=document.querySelector('.studio-header')
  const footer=document.querySelector('.studio-footer')
  new ResizeObserver(()=>{

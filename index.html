@@ -78,7 +78,10 @@
 <dialog id="notesList" aria-labelledby="savedTitle">
 <form method="dialog"><button aria-label="Close notebook">×</button></form>
 <h2 id="savedTitle">Saved notes</h2>
-<p>Stored in this browser only.</p>
+<p>Studio admins can read saved notes. Swipe left or use ••• to delete.</p>
+<select hidden aria-label="Notebook owner"></select>
+<label hidden><input type="checkbox"> Deleted notes</label>
+<div role="status"></div>
 <button id="newNote">+ New note</button>
 <div id="entries"></div>
 </dialog>

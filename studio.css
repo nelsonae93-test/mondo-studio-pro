@@ -239,3 +239,20 @@ input[type=search]{background:transparent}
 #entries button{text-align:left;overflow-wrap:anywhere;padding:14px}
 #entries button:hover{outline:2px solid #9378ff}
 #entries time{display:block;font-size:13px;margin-top:6px;opacity:.75}
+#notebook,.night #notebook{background:#ffdf71;color:#654400}
+#notesList select,#notesList label{width:100%;margin-top:12px;padding:9px;border-radius:10px;border:1px solid #9996}
+#notesList [role=status]{margin-top:10px;font-size:14px}
+.noteRow{position:relative;display:flex;overflow:hidden;border-radius:10px}
+#entries .noteRow button:first-child{touch-action:pan-y;min-width:0;flex:1;transition:transform .18s;text-align:left;user-select:none}
+#entries .noteAction{width:88px;text-align:center;background:#ffe4e7;color:#a61935}
+#entries .noteRow:not(.restore) .noteAction{position:absolute;right:0;inset-block:0;visibility:hidden}
+#entries .noteRow.slid .noteAction{visibility:visible}
+#entries .slid button:first-child{transform:translateX(-44px)}
+#entries .slid .reveal{visibility:hidden}
+#entries .reveal{width:44px;text-align:center;padding:0;color:inherit}
+#entries .restore .noteAction{background:#eee8ff;color:#5034ad}
+#entries button:focus-visible{outline:2px solid #9378ff;outline-offset:-3px}
+#history{max-height:80dvh;overflow-wrap:anywhere}
+#history article{padding:12px 0;border-top:1px solid #8884}
+#history time{display:block;font-size:13px;color:#706e7e;margin-top:5px}
+#accountList button.historyButton{color:#5034ad;background:#efeafe}

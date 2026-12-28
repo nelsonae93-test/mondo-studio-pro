@@ -139,6 +139,7 @@ async function notifications(action,body,member,users,persist){
   check(!pending.some(r=>r.app===app),'Already requested.',409)
   pending.push({id:random(),app,time:Date.now()})
   await persist()
+  await track(member.id,'Requested access to '+app)
  }
  if(action==='reviewRequest'){
   check(reviewer,'Admin access required.')
@@ -151,6 +152,7 @@ async function notifications(action,body,member,users,persist){
   if(body.approve)target.allowed.push(request.app)
   record(target,actor+(body.approve?' approved ':' declined ')+request.app+' for '+target.username+'.')
   await persist()
+  if(member)await track(member.id,(body.approve?'Approved ':'Declined ')+request.app+' for '+target.username)
   return {ok:true}
  }
  const visible=reviewer?users:[member]
@@ -166,6 +168,81 @@ async function notifications(action,body,member,users,persist){
  const available=reviewer?[]:assignable.filter(app=>!member.allowed.includes(app)&&!pending.some(r=>r.app===app))
  return {viewer:member?.id||'super',reviewer,available,pending,allowed:member?.allowed,events:events.sort((a,b)=>b.time-a.time).slice(0,80)}
 }
+async function snapshotOf(path){
+ const blob=await load(path)
+ return blob?await new Response(blob.stream).text():null
+}
+// Activity belongs to the immutable account ID, even after an email change.
+async function track(id,text){
+ if(!id)return
+ const path='studio/history/'+id+'.json'
+ for(let i=0;i<3;i++){
+  try{
+   const raw=await snapshotOf(path)
+   const history=raw?JSON.parse(raw):[]
+   history.unshift({text,time:Date.now()})
+   await writeJSON(path,raw,history)
+   return
+  }catch{if(i===2)console.warn('Unable to save Studio activity')}
+ }
+}
+const notebookActions=['notebook','saveNote','deleteNote','restoreNote','userActivity','appOpened']
+async function notebook(action,body,member,users){
+ const root=!member
+ const reviewer=root||member.designation==='Admin'
+ const self=member?.id||'super'
+ if(body.accountId!==undefined)check(body.accountId===self,'Account changed. Refresh Studio.',409)
+ if(action==='appOpened'){
+  if(member?.allowed.includes(body.app))await track(self,'Opened '+body.app)
+  return {ok:true}
+ }
+ const owner=body.owner??self
+ check(reviewer||owner===self)
+ const target=users.find(u=>u.id===owner)
+ check(target||owner==='super','Account not found.',404)
+ if(action==='userActivity'){
+  check(root&&target)
+  const raw=await snapshotOf('studio/history/'+owner+'.json')
+  const history=raw?JSON.parse(raw):[]
+  const library=JSON.parse(await snapshotOf(index)||'{}')
+  const previous=(library.events||[]).filter(e=>!e.actorId&&e.text.startsWith(target.username+' '))
+  return {events:[...history,...previous,...(target.events||[])].sort((a,b)=>b.time-a.time),
+   bundles:(library.deletedBundles||[]).filter(b=>b.by===owner).map(({id,name})=>({id,name}))}
+ }
+ const path='studio/notes/'+owner+'.json'
+ const raw=await snapshotOf(path)
+ const notes=raw?JSON.parse(raw):[]
+ if(action==='notebook'){
+  if(member)await track(self,owner===self?'Opened saved notes':'Viewed notes for '+(target?.username||'Super admin'))
+  return {self,owners:reviewer?[{id:'super',label:'Super admin'},...users.map(u=>({id:u.id,label:u.username}))]:[],
+   notes:notes.filter(n=>!n.deleted||root).sort((a,b)=>b.time-a.time)}
+ }
+ const note=notes.find(n=>n.id===body.id)
+ const time=Date.now()
+ let event
+ if(action==='saveNote'){
+  check(owner===self)
+  check(typeof body.text==='string'&&body.text.trim()&&body.text.length<=50000,'Enter up to 50,000 characters.',400)
+  if(body.id){
+   check(note&&!note.deleted&&note.version===body.version,'Note changed. Reopen it before editing.',409)
+   Object.assign(note,{text:body.text,time,version:random()})
+   event='Edited note'
+  }else{
+   notes.push({id:random(),text:body.text,time,version:random(),deleted:body.archiveDraft===true})
+   event=body.archiveDraft===true?'Archived local draft':'Created note'
+  }
+ }else{
+  const restore=action==='restoreNote'
+  check(restore?root:owner===self)
+  check(note&&!!note.deleted===restore&&note.version===body.version,'Note changed. Refresh the notebook.',409)
+  Object.assign(note,{deleted:!restore,time,version:random()})
+  event=restore?'Super admin restored note':'Deleted note'
+ }
+ await writeJSON(path,raw,notes)
+ await track(owner,event+' · '+(note||notes.at(-1)).id.slice(0,8))
+ return {ok:true}
+}
+
 export default async function handler(req,res){
  res.setHeader('Cache-Control','private, no-store')
  res.setHeader('X-Content-Type-Options','nosniff')
@@ -175,13 +252,19 @@ export default async function handler(req,res){
   const token=req.headers.authorization?.slice(7)||''
   const {action}=req.query
   const owner=!['unlock','read','expiry'].includes(action)
-  let role='guest',actor='Super admin'
+  let actorId,role='guest',actor='Super admin'
   if(owner){
    check(req.headers['x-studio']==='1','Studio sign-in required.',401)
    const cookie=(value,age)=>res.setHeader('Set-Cookie',
     '__Host-studio='+value+'; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age='+age)
    if(action==='logout'){
     cookie('',0)
+    const active=req.headers.cookie?.match(/(?:^|; *)__Host-studio=(user-([A-Za-z0-9_-]{32}))\.([0-9]+)\.([a-f0-9]{64})(?:;|$)/)
+    if(active&&Number(active[3])>Date.now()){
+     const profile=JSON.parse(await snapshotOf('studio/super-profile.json')||'{}')
+     const account=JSON.parse(await snapshotOf('studio/accounts.json')||'[]').find(u=>u.id===active[2])
+     if(account&&same(active[4],sign(['account',active[1],active[3],account.version,...(profile.sessionVersion?[profile.sessionVersion]:[])])))await track(account.id,'Signed out')
+    }
     return res.json({ok:true})
    }
    const age=8*3600
@@ -197,7 +280,7 @@ export default async function handler(req,res){
     const displayName=user?user.displayName:settings.displayName
     const limitedPaused=level==='admin'?!!settings.limitedPaused:undefined
     return res.json({
-    designation:user?.designation||(user?'Limited':'Super admin'),role:level,remaining:Number(end)-Date.now(),username:user?.username,displayName,limitedPaused,
+    designation:user?.designation||(user?'Limited':'Super admin'),role:level,remaining:Number(end)-Date.now(),accountId:user?.id||'super',username:user?.username,displayName,limitedPaused,
     allowed:user?.allowed??assignable,
     apps:user?apps.filter(app=>user.allowed.includes(app.name)):apps
     })
@@ -236,11 +319,13 @@ export default async function handler(req,res){
     if(managing)check(role==='admin','Super admin access required.')
    }
    const inbox=['notifications','requestApp','reviewRequest'].includes(action)
-   if(role!=='admin'||managing||inbox){
+   if(role!=='admin'||managing||inbox||notebookActions.includes(action)){
     const path='studio/accounts.json'
     const source=await load(path)
     const snapshot=source?await new Response(source.stream).text():null
     const users=snapshot?JSON.parse(snapshot):[]
+    const notes=async member=>res.json(await notebook(action,req.body||{},member,users))
+    if(role==='admin'&&notebookActions.includes(action))return await notes(null)
     const requestReset=async target=>{
      if(target&&Date.now()-(target.resetRequested||0)>3600000){
       target.resetRequested=Date.now()
@@ -309,6 +394,7 @@ export default async function handler(req,res){
      check(!settings.limitedPaused||user.designation==='Admin','Sign-in is temporarily disabled for Limited users.',403)
      const proof=memberSignature(level,expiry,user)
      cookie([level,expiry,proof].join('.'),age)
+     await track(user.id,'Signed in')
      return await respond('member',expiry,user)
     }
     const [_,level,end,proof]=session
@@ -316,7 +402,11 @@ export default async function handler(req,res){
     const valid=user&&!user.revoked&&same(proof,memberSignature(level,end,user))
     check(valid,'Sign in to Mondo Studio.',401)
     role='member'
-    if(action==='requestOwnReset')return await requestReset(user)
+    if(notebookActions.includes(action))return await notes(user)
+    if(action==='requestOwnReset'){
+     await track(user.id,'Requested a password reset')
+     return await requestReset(user)
+    }
     if(action==='session')return await respond(role,end,user)
     if(action==='renameSelf'){
      const displayName=displayNameOf(req.body?.displayName)
@@ -328,6 +418,7 @@ export default async function handler(req,res){
      return res.json({displayName})
     }
     if(inbox)return res.json(await notify(user))
+    actorId=user.id
     actor=user.username
     check(user.allowed.includes('Mondo Portfolio'),'Portfolio access unavailable.',401)
    }
@@ -348,13 +439,15 @@ export default async function handler(req,res){
   const archivedPages=()=>archives.map(({id,title,expires,revokedAt,ids})=>({id,title,expires,revokedAt,ids}))
   const {files,pages}=state
   const file=id=>files.find(f=>f.id===id)
-  const save=()=>{
+  const save=async()=>{
    if(owner&&Object.hasOwn(portfolioChanges,action)){
-    const item=files.find(f=>f.id===data.id)||deletedFiles.find(f=>f.id===data.id)||pages.find(p=>p.id===data.id)||archives.find(p=>p.id===data.id)||bundles.find(b=>b.id===data.id)
+    const item=files.find(f=>f.id===data.id)||deletedFiles.find(f=>f.id===data.id)||pages.find(p=>p.id===data.id)||archives.find(p=>p.id===data.id)||bundles.find(b=>b.id===data.id)||state.deletedBundles?.find(b=>b.id===data.id)
     const name=item?.title||item?.name||data.title||data.name||(action==='upload'?req.query.name:'')
     record(state,actor+' '+portfolioChanges[action]+(name?' · '+name:''))
    }
-   return writeJSON(index,snapshot,state)
+   if(actorId&&Object.hasOwn(portfolioChanges,action))state.events[0].actorId=actorId
+   await writeJSON(index,snapshot,state)
+   if(actorId&&Object.hasOwn(portfolioChanges,action))await track(actorId,state.events[0].text)
   }
   const library=()=>res.json({role,files,bundles,deletedFiles,archives:archivedPages(),pages:state.pages.map(summary)})
   if(action==='library')return library()
@@ -412,10 +505,23 @@ export default async function handler(req,res){
   if(action==='removeBundle'){
    const i=bundles.findIndex(b=>b.id===data.id)
    check(i>=0,'Bundle not found.',404)
-   bundles.splice(i,1)
+   const [removed]=bundles.splice(i,1)
+   ;(state.deletedBundles??=[]).push({...removed,by:actorId||'super'})
    await save()
    return library()
   }
+  if(action==='restoreBundle'){
+   check(role==='admin')
+   const archived=state.deletedBundles||[]
+   const i=archived.findIndex(b=>b.id===data.id)
+   check(i>=0&&archived[i].ids.every(file),'Restore missing PDFs first or refresh.',409)
+   const [{by,...bundle}]=archived.splice(i,1)
+   bundles.unshift(bundle)
+   await writeJSON(index,snapshot,state)
+   await track(by,'Super admin restored bundle · '+bundle.name)
+   return res.json({ok:true})
+  }
+
   if(action==='create'){
    const {ids,title,expires,remarks='',shareRemarks=false}=data
    check(typeof remarks==='string'&&remarks.length<=2000&&typeof shareRemarks==='boolean','Invalid remarks.',400)
@@ -450,6 +556,7 @@ export default async function handler(req,res){
    }
    if(action==='credentials'){
     check(p.vault,'Original credentials were not saved.',404)
+    await track(actorId,'Viewed sharing details · '+p.title)
     return res.json(reveal(p))
    }
    if(action==='visibility'){

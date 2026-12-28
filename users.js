@@ -80,6 +80,8 @@ async function updateUsers(action,body={}){
    if(user.displayName)info.append(document.createTextNode(user.username))
    info.append(note)
    row.append(info)
+   accountButton(row,'Activity',()=>viewHistory(user))
+   row.lastChild.className='historyButton'
    accountButton(row,user.revoked?'Restore':'Edit',()=>editAccount(user))
    if(!user.revoked)accountButton(row,'Revoke',()=>{
     if(confirm('Revoke all Studio access for '+user.username+'?'))updateUsers('revokeUser',{id:user.id})
@@ -131,3 +133,39 @@ async function openUsers(){
  }catch(error){accountStatus.textContent=error.message}
 }
 openUsers()
+
+async function viewHistory(user){
+ const panel=document.querySelector('#history')
+ const rows=document.querySelector('#historyRows')
+ const title=document.querySelector('#historyName')
+ title.textContent='Activity · '+user.username
+ rows.textContent='Loading…'
+ if(!panel.open)panel.showModal()
+ async function request(action,body){
+  const response=await fetch('/api/portfolio?action='+action,{method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify(body)})
+  const result=await response.json()
+  if(!response.ok)throw Error(result.error||'Unable to load activity.')
+  return result
+ }
+ try{
+  const result=await request('userActivity',{owner:user.id})
+  if(title.textContent!=='Activity · '+user.username)return
+  rows.textContent=result.events.length?'':'No recorded activity.'
+  for(const bundle of result.bundles){
+   accountButton(rows,'Restore bundle · '+bundle.name,async()=>{
+    try{
+     await request('restoreBundle',{id:bundle.id})
+     if(panel.open)await viewHistory(user)
+    }catch(e){alert(e.message)}
+   })
+  }
+  for(const event of result.events){
+   const entry=document.createElement('article')
+   entry.textContent=event.text
+   const time=document.createElement('time')
+   time.textContent=new Date(event.time).toLocaleString()
+   entry.append(time)
+   rows.append(entry)
+  }
+ }catch(e){rows.textContent=e.message}
+}
