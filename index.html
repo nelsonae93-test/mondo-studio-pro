@@ -29,12 +29,14 @@
 </form>
 <canvas id="ambientGrid" aria-hidden="true"></canvas>
 <main hidden>
+<header class="studio-header">
 <button id="studioMenu" aria-label="Studio menu" aria-controls="studioActions" aria-expanded="false"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
 <div id="studioActions" class="studio-actions">
 <button id="updateStudio" type="button" aria-label="Update app" disabled title="Checking for updates"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><b>Update</b></button>
 <button id="bell" aria-label="Notifications" title="Notifications" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21q2 2 4 0M12 2v1"/></svg><b>Notifications</b><span hidden></span></button>
 <button id="logout" aria-label="Sign out" title="Sign out"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/></svg><b>Sign out</b></button></div>
 <h1><img id="mark" src="monogram.svg" alt=""><span class="wordmark">Mondo Studio <span class="pro-badge">Pro</span></span></h1>
+</header>
 <p id="identity">Welcome! <button id="editName" aria-label="Edit profile" title="Edit profile" hidden aria-expanded="false" aria-controls="profileName"><bdi></bdi><svg hidden aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m6 0h8M3 17h8m6 0h4M7 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0m4 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg></button><span></span></p>
 <form id="profileName" hidden>
 <label for="myName">Username</label>

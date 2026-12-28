@@ -170,12 +170,14 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 @media(max-width:360px){main h1:has(.wordmark){font-size:9.5vw}}
 #studioMenu,.studio-actions b{display:none}
 @media(max-width:1040px){
- main:has(#studioMenu){position:relative}
+ main:has(#studioMenu){margin-top:0;padding-top:calc(max(44px,min(5.512vw + 12.48px,57.2px)) + 14px + env(safe-area-inset-top,0px))}
+ .studio-header{position:fixed;inset:0 0 auto;z-index:10;padding:calc(14px + env(safe-area-inset-top,0px)) 6% 12px;background:#f8f8f6}
+ html:has(.studio-header){scroll-padding-top:calc(90px + env(safe-area-inset-top,0px))}
  #studioMenu{float:right;position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#efeafe;color:#5034ad}
  #studioMenu:has(+ #studioActions #bell span:not([hidden]))::after,#studioMenu:has(+ #studioActions #updateStudio:enabled)::before{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#cd2447;border:2px solid #fff;border-radius:50%}
  #studioMenu:has(+ #studioActions #updateStudio:enabled)::before{left:-3px;background:#603bef}
  main h1:has(.wordmark){font-size:clamp(22px,8.6vw, min(5.3vw + 12px,55px));min-height:44px}
- #studioActions{display:none;position:absolute;top:52px;right:0;z-index:5;background:white;border:1px solid #e5e1f3;box-shadow:0 10px 35px #22164020;border-radius:18px;padding:8px;gap:6px;width:min(218px,100%);flex-direction:column}
+ #studioActions{display:none;position:absolute;top:100%;right:6%;z-index:5;background:white;border:1px solid #e5e1f3;box-shadow:0 10px 35px #22164020;border-radius:18px;padding:8px;gap:6px;width:min(218px,100%);flex-direction:column}
  #studioMenu[aria-expanded=true]+#studioActions{display:flex}
  #studioActions.studio-actions button, #studioActions #logout{display:flex;width:100%;justify-content:flex-start;align-items:center;padding:0 14px;gap:12px}
  #studioActions b{display:block;font-weight:500}
