@@ -173,7 +173,7 @@ main>p,#accountStatus{overflow-wrap:anywhere}
  main:has(#studioMenu){margin-top:0;padding-top:calc(var(--studio-height,110px) - 12px)}
  .studio-header{position:fixed;inset:0 0 auto;z-index:10;padding:calc(14px + env(safe-area-inset-top,0px)) 6% 12px;background:#f8f8f6}
  html:has(.studio-header){scroll-padding-top:var(--studio-height,110px)}
- #studioMenu{float:right;position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#efeafe;color:#5034ad}
+ #studioMenu{float:right;position:relative;display:grid;place-items:center;width:44px;height:44px;background:transparent;color:#898b94}
  #studioMenu:has(+ #studioActions #bell span:not([hidden]))::after,#studioMenu:has(+ #studioActions #updateStudio:enabled)::before{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#cd2447;border:2px solid #fff;border-radius:50%}
  #studioMenu:has(+ #studioActions #updateStudio:enabled)::before{left:-3px;background:#603bef}
  main h1:has(.wordmark){font-size:clamp(22px,8.6vw, min(5.3vw + 12px,55px));min-height:44px}
@@ -199,7 +199,8 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 .night #gate label{background:transparent}
 .night input::placeholder{color:#bcb9cd}
 @media(max-width:1040px){.night #studioActions{background:#30303e;border-color:#49495b}}
-.night :is(#studioMenu,#bell,#limitedLogin,#inboxBody button,#profileName button[type=reset]){background:#393052;color:#d4c4ff}
+.night #studioMenu{color:#c4c6cf}
+.night :is(#bell,#limitedLogin,#inboxBody button,#profileName button[type=reset]){background:#393052;color:#d4c4ff}
 .night .studio-actions #logout,.night #profileName #logoutAll{background:#502533;color:#ffa9b4}
 .night #updateStudio:disabled{background:#40404e;color:#c1bfcd}
 .night #nightMode{background:#493b29;color:#ffda89}
