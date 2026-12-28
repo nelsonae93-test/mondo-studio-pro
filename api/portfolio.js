@@ -92,10 +92,20 @@ const portfolioChanges={
  replace:'replaced page credentials',reorder:'reordered pages',revoke:'archived a page',
  unarchive:'restored a page',purge:'permanently deleted an archived page'
 }
+function validEmail(value){
+ if(typeof value!=='string'||value.length>254)return false
+ const parts=value.split('@')
+ if(parts.length!==2)return false
+ const [local,domain]=parts
+ const labels=domain.split('.')
+ return local.length<=64&&/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(local)&&
+  !local.startsWith('.')&&!local.endsWith('.')&&!local.includes('..')&&labels.length>1&&
+  labels.every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))
+}
 function accountActivity(user,username,designation,apps,pinReset){
  if(!user)return 'Super admin created '+username+' ('+designation+') · Granted access to '+apps.join(', ')
  const changes=[]
- if(user.username!==username)changes.push('Username changed from '+user.username+' to '+username)
+ if(user.username!==username)changes.push('Sign-in changed from '+user.username+' to '+username)
  const previous=user.designation??'Limited'
  if(previous!==designation)changes.push('Designation changed from '+previous+' to '+designation)
  if(user.revoked){
@@ -223,8 +233,8 @@ export default async function handler(req,res){
      }
      if(action==='saveUser'){
       check(id===undefined||user,'User not found.',404)
-      check(typeof username==='string'&&/^[a-zA-Z0-9._-]{1,40}$/.test(username),'Use letters, numbers, dots, underscores or hyphens.',400)
-      check(!users.some(u=>u!==user&&u.username.toLowerCase()===username.toLowerCase()),'Username already taken.',409)
+      check((user&&username===user.username)||validEmail(username),'Enter a valid email address.',400)
+      check(!users.some(u=>u!==user&&u.username.toLowerCase()===username.toLowerCase()),'Email address already registered.',409)
       check(Array.isArray(allowed)&&allowed.length&&allowed.every(a=>assignable.includes(a)),'Select at least one available app.',400)
       const entry=user||{id:random()}
       if(!user||newPin!==''){
@@ -246,7 +256,7 @@ export default async function handler(req,res){
     if(action==='pin'){
      const {key,username}=req.body||{}
      check(typeof key==='string'&&/^\d{4}$/.test(key),'Enter four digits.',400)
-     check(typeof username==='string'&&username.trim(),'Enter your username.',400)
+     check(typeof username==='string'&&username.trim(),'Enter your email address.',400)
      const user=users.find(u=>u.username.toLowerCase()===username.trim().toLowerCase())
      const attempts='studio/sign-in'+(user?'-'+user.id:'')+'.json'
      const previous=await load(attempts)
@@ -257,7 +267,7 @@ export default async function handler(req,res){
      const valid=user&&!user.revoked&&same(user.proof,sign(['user-pin',user.id,key]))
      if(!valid){
       await writeJSON(attempts,original,[...recent,now])
-      check(false,'Incorrect username or PIN, or access revoked.')
+      check(false,'Incorrect email or PIN, or access revoked.')
      }
      const level='user-'+user.id
      const proof=sign(['account',level,expiry,user.version])

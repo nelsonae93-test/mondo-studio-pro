@@ -137,3 +137,4 @@ body:has(> #gate:not([hidden])){display:grid;min-height:100vh;min-height:100dvh;
 .studio-footer{grid-row:3}
 .studio-footer span{color:#603aea;font-weight:500}
 #gate[hidden] + #ambientGrid{display:none}
+main>p,#accountStatus{overflow-wrap:anywhere}

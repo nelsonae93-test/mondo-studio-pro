@@ -31,7 +31,11 @@ function editAccount(user){
  editing=user
  accountForm.reset()
  accountForm.elements.designation.value=user?.designation||'Limited'
- accountForm.elements.username.value=user?.username||''
+ const email=accountForm.elements.username
+ const legacy=user&&!user.username.includes('@')
+ email.required=!legacy
+ email.value=legacy?'':user?.username||''
+ email.placeholder=legacy?'Leave blank to keep '+user.username:'name@example.com'
  configurePin(!user)
  for(const box of choices)box.checked=user?.allowed.includes(box.value)||false
  saveAccount.textContent=user?(user.revoked?'Restore access':'Save changes'):'Create user'
@@ -98,7 +102,7 @@ accountForm.onsubmit=e=>{
   return
  }
  showPin(false)
- updateUsers('saveUser',{id:editing?.id,designation:accountForm.elements.designation.value,username:accountForm.elements.username.value.trim(),pin:pinInput.disabled?'':pinInput.value,allowed})
+ updateUsers('saveUser',{id:editing?.id,designation:accountForm.elements.designation.value,username:accountForm.elements.username.value.trim()||editing?.username,pin:pinInput.disabled?'':pinInput.value,allowed})
 }
 cancelEdit.onclick=()=>editAccount()
 
