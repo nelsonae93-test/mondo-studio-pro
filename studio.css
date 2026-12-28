@@ -135,3 +135,4 @@ body:has(> main:not([hidden]) + .studio-footer){display:flex;flex-direction:colu
 body:has(> #gate:not([hidden])){display:grid;min-height:100vh;min-height:100dvh;grid-template-rows:1fr auto 1fr;grid-template-columns:minmax(0,1fr)}
 #gate{grid-row:2}
 .studio-footer{grid-row:3}
+.studio-footer span{color:#603aea;font-weight:500}
