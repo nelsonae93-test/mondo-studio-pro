@@ -480,13 +480,10 @@ function setupQuickNote(data){
   }
  }
  const header=document.querySelector('.studio-header')
- const compact=matchMedia('(max-width:1040px)')
- function placeDisclaimer(){
-  const parent=compact.matches?header:document.querySelector('.studio-footer')
-  parent.append(document.querySelector('#ownership'))
- }
- placeDisclaimer()
- compact.addEventListener('change',placeDisclaimer)
+ const footer=document.querySelector('.studio-footer')
+ new ResizeObserver(()=>{
+  document.documentElement.style.setProperty('--footer-height',footer.offsetHeight+'px')
+ }).observe(footer)
  new ResizeObserver(()=>{
   document.documentElement.style.setProperty('--studio-height',header.offsetHeight+'px')
  }).observe(header)

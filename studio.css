@@ -206,7 +206,13 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 .night #inbox article,.night #accessSettings,.night #resetSection{border-color:#434352}
 .night #feedback,.night #profileName [role=alert]{color:#ffabb6}
 
-.studio-header #ownership{clear:both;text-align:center;text-wrap:balance;margin-top:8px;font-size:12px;line-height:1.35;color:#686870}
+@media(max-width:1040px){
+ main:not([hidden]) + .studio-footer{position:fixed;inset:auto 0 0;z-index:5;background:#f8f8f6;padding:10px 20px calc(14px + env(safe-area-inset-bottom,0px))}
+ .night main:not([hidden]) + .studio-footer{background:#14141c}
+ main:has(#quickNote){margin-bottom:calc(var(--footer-height,70px) + 28px)}
+ main #quickNote{bottom:calc(var(--footer-height,70px) + 10px)}
+ html:has(main:not([hidden]) #quickNote){scroll-padding-bottom:calc(var(--footer-height,70px) + 72px)}
+}
 #ownership span{color:#603aea;font-weight:500}
 .night #ownership{color:#c3c0d4}
 .night #ownership span{color:#bca8ff}
