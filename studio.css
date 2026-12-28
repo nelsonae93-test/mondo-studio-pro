@@ -94,7 +94,7 @@ output{overflow-wrap:anywhere}
 #accountStatus{color:#934018}
 #accountForm{float:none;clear:both;padding-top:12px}
 #accountForm>label{display:grid;gap:6px;border:none;padding:0;margin-bottom:14px;color:inherit}
-#accountForm>label input{width:100%;min-width:0;padding:12px;border:1px solid #dddce6;border-radius:10px}
+#accountForm>label input,#userPin{width:100%;min-width:0;padding:12px;border:1px solid #dddce6;border-radius:10px}
 #accounts fieldset{border:none;padding:0;margin:0}
 #appChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:8px}
 #appChoices label{cursor:pointer;padding:10px;color:inherit;font-size:15px}
@@ -106,7 +106,15 @@ output{overflow-wrap:anywhere}
 #accountList>div>div{flex:1 1 140px;overflow-wrap:anywhere}
 #accountList button+button{color:#b42140;background:#fff0f2}
 
-#accountForm>label input:focus{outline:2px solid #6343e8;outline-offset:-1px}
+#accountForm .pin-field{margin-bottom:14px}
+.pin-field label{color:inherit;padding:0;border:none;height:32px;margin-bottom:6px}
+#accounts #resetPin{float:right;padding:6px 10px}
+.pin-entry{position:relative;clear:both}
+#accountForm #userPin{padding-right:48px}
+#accounts #togglePin{position:absolute;right:3px;top:50%;transform:translateY(-50%);display:grid;place-items:center;padding:10px;background:transparent}
+#accounts #togglePin:hover{background:#f1edff}
+#userPin[type=password]+button .slash{display:none}
+#accountForm>label input:focus,#userPin:focus{outline:2px solid #6343e8;outline-offset:-1px}
 #appChoices label{gap:8px}
 #appChoices svg{width:30px;height:30px;flex:none}
 #appChoices input{margin:0;flex:none}

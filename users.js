@@ -5,14 +5,34 @@ const accountList=document.querySelector('#accountList')
 const saveAccount=document.querySelector('#saveAccount')
 const cancelEdit=document.querySelector('#cancelEdit')
 let editing,choices=[],busy=false
+const pinInput=accountForm.elements.pin
+const togglePin=document.querySelector('#togglePin')
+const resetPin=document.querySelector('#resetPin')
+function showPin(visible){
+ pinInput.type=visible?'text':'password'
+ togglePin.setAttribute('aria-label',visible?'Hide PIN':'Show PIN')
+}
+function configurePin(change){
+ showPin(false)
+ pinInput.value=''
+ pinInput.disabled=togglePin.hidden=!change
+ pinInput.required=change
+ pinInput.placeholder=change?'Four digits':'Current PIN unchanged'
+ resetPin.hidden=!editing
+ resetPin.textContent=change?'Cancel reset':'Reset PIN'
+}
+togglePin.onclick=()=>showPin(pinInput.type==='password')
+resetPin.onclick=()=>{
+ configurePin(pinInput.disabled)
+ if(!pinInput.disabled)pinInput.focus()
+}
 function editAccount(user){
  document.querySelector('#editorTitle').textContent=user?'Edit user':'New user'
  editing=user
  accountForm.reset()
  accountForm.elements.designation.value=user?.designation||'Limited'
  accountForm.elements.username.value=user?.username||''
- accountForm.elements.pin.required=!user
- accountForm.elements.pin.placeholder=user?'Leave blank to keep PIN':'Four digits'
+ configurePin(!user)
  for(const box of choices)box.checked=user?.allowed.includes(box.value)||false
  saveAccount.textContent=user?(user.revoked?'Restore access':'Save changes'):'Create user'
  cancelEdit.hidden=!user
@@ -76,7 +96,8 @@ accountForm.onsubmit=e=>{
   window.scrollTo(0,0)
   return
  }
- updateUsers('saveUser',{id:editing?.id,designation:accountForm.elements.designation.value,username:accountForm.elements.username.value.trim(),pin:accountForm.elements.pin.value,allowed})
+ showPin(false)
+ updateUsers('saveUser',{id:editing?.id,designation:accountForm.elements.designation.value,username:accountForm.elements.username.value.trim(),pin:pinInput.disabled?'':pinInput.value,allowed})
 }
 cancelEdit.onclick=()=>editAccount()
 
