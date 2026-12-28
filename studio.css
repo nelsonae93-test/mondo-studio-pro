@@ -51,9 +51,9 @@ output{overflow-wrap:anywhere}
 #logout{float:right;background:#efeafe;color:#5034ad}
 @media(max-width:520px){#logout{float:none;margin-bottom:20px}}
 #memberPassword{margin-top:18px}
-#gate .login-actions{display:flex;justify-content:space-evenly;flex-wrap:wrap}
-#gate .login-actions button:hover{text-decoration:underline}
-#gate .login-actions button{width:auto;color:#6243be;background:transparent;padding:8px;font-size:15px;margin-top:10px}
+#gate .login-actions{display:flex;justify-content:space-between;flex-wrap:wrap}
+#gate .login-actions button:hover{color:#57575f;text-decoration:underline}
+#gate .login-actions button{width:auto;color:#909098;background:transparent;padding:8px 0;font-size:15px;margin-top:10px}
 #feedback{min-height:22px}
 #gate:has(#recover:not([hidden]) + #switch[hidden]) #feedback{color:#594990}
 @media(min-width:951px){
