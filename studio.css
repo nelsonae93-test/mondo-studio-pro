@@ -170,9 +170,9 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 @media(max-width:360px){main h1:has(.wordmark){font-size:9.5vw}}
 #studioMenu,.studio-actions b{display:none}
 @media(max-width:1040px){
- main:has(#studioMenu){margin-top:0;padding-top:calc(max(44px,min(5.512vw + 12.48px,57.2px)) + 14px + env(safe-area-inset-top,0px))}
+ main:has(#studioMenu){margin-top:0;padding-top:calc(var(--studio-height,110px) - 12px)}
  .studio-header{position:fixed;inset:0 0 auto;z-index:10;padding:calc(14px + env(safe-area-inset-top,0px)) 6% 12px;background:#f8f8f6}
- html:has(.studio-header){scroll-padding-top:calc(90px + env(safe-area-inset-top,0px))}
+ html:has(.studio-header){scroll-padding-top:var(--studio-height,110px)}
  #studioMenu{float:right;position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#efeafe;color:#5034ad}
  #studioMenu:has(+ #studioActions #bell span:not([hidden]))::after,#studioMenu:has(+ #studioActions #updateStudio:enabled)::before{content:"";position:absolute;top:-3px;right:-3px;width:10px;height:10px;background:#cd2447;border:2px solid #fff;border-radius:50%}
  #studioMenu:has(+ #studioActions #updateStudio:enabled)::before{left:-3px;background:#603bef}
@@ -186,7 +186,7 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 
 #nightMode{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#ebeaf5;color:#42406c}
 #nightMode:hover{background:#dfdcf5}
-@media(max-width:1040px){#studioActions{max-height:calc(100dvh - 100px);overflow-y:auto}}
+@media(max-width:1040px){#studioActions{max-height:calc(100dvh - var(--studio-height,110px) - 8px);overflow-y:auto}}
 .night{color-scheme:dark;background:#14141c}
 .night body,.night .studio-header{background:#14141c;color:#f6f5ff}
 .night :is(#gate,#profileName,dialog,.card,label,#myName,#inbox select){background:#22222e;color:#f6f5ff;border-color:#404050}
@@ -205,3 +205,14 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 .night #nightMode{background:#493b29;color:#ffda89}
 .night #inbox article,.night #accessSettings,.night #resetSection{border-color:#434352}
 .night #feedback,.night #profileName [role=alert]{color:#ffabb6}
+
+.studio-header #ownership{clear:both;text-align:center;text-wrap:balance;margin-top:8px;font-size:12px;line-height:1.35;color:#686870}
+#ownership span{color:#603aea;font-weight:500}
+.night #ownership{color:#c3c0d4}
+.night #ownership span{color:#bca8ff}
+#quickNote{position:fixed;right:clamp(20px,5vw,40px);bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:6;width:54px;height:54px;display:grid;place-items:center;border-radius:50%;background:#603bef;color:white;box-shadow:0 5px 16px #4925cc40}
+#quickNote:hover{background:#4925cc}
+main:has(#quickNote){padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+#noteDialog{padding:22px;max-height:85dvh}
+#noteDialog textarea{display:block;width:100%;height:min(32dvh,240px);margin:20px 0 10px;padding:12px;border-radius:12px;border:1px solid #9694ab;line-height:1.5;resize:vertical}
+#noteDialog [role=status]{font-size:14px;opacity:.8}

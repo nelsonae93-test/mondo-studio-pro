@@ -19,6 +19,7 @@ async function enter(action,key){
   startInbox(data)
   setupName(data)
   home.hidden=false
+  setupQuickNote(data)
   document.querySelector('dialog').removeAttribute('hidden')
   setTimeout(()=>location.reload(),Math.max(0,data.remaining))
  }catch(e){message.textContent=e.message}
@@ -451,3 +452,42 @@ nightButton.onclick=()=>{
  renderNightMode()
 }
 renderNightMode()
+
+function setupQuickNote(data){
+ const key='studio-note:'+(data.role==='admin'?'super':data.username.toLowerCase())
+ const dialog=document.querySelector('#noteDialog')
+ const field=dialog.querySelector('textarea')
+ const status=dialog.querySelector('[role=status]')
+ let unsaved=false
+ document.querySelector('#quickNote').onclick=()=>{
+  if(!unsaved){
+   try{
+    field.value=localStorage.getItem(key)||''
+    status.textContent='Auto-saves in this browser only.'
+   }catch{status.textContent='Storage unavailable. Copy your note before leaving.'}
+  }
+  dialog.showModal()
+ }
+ field.oninput=()=>{
+  try{
+   if(field.value)localStorage.setItem(key,field.value)
+   else localStorage.removeItem(key)
+   unsaved=false
+   status.textContent=field.value?'Saved in this browser only.':'Note cleared.'
+  }catch{
+   unsaved=true
+   status.textContent='Could not save. Copy your note before leaving.'
+  }
+ }
+ const header=document.querySelector('.studio-header')
+ const compact=matchMedia('(max-width:1040px)')
+ function placeDisclaimer(){
+  const parent=compact.matches?header:document.querySelector('.studio-footer')
+  parent.append(document.querySelector('#ownership'))
+ }
+ placeDisclaimer()
+ compact.addEventListener('change',placeDisclaimer)
+ new ResizeObserver(()=>{
+  document.documentElement.style.setProperty('--studio-height',header.offsetHeight+'px')
+ }).observe(header)
+}

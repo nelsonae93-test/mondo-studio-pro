@@ -64,14 +64,21 @@
 </section>
 <div id="grid"></div>
 <p id="empty" hidden>No matching apps. Try another search.</p>
+<button id="quickNote" title="Quick note" aria-label="Quick note" aria-haspopup="dialog"><svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M14 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-9M9 12l9-9a2.12 2.12 0 0 1 3 3l-9 9-4 1z"/></svg></button>
 </main>
-<footer class="studio-footer"><button id="installStudio" type="button" hidden>Install App</button>Mondo Studio Pro is a property of <span>Mondo Media Production LLC.</span></footer>
+<footer class="studio-footer"><button id="installStudio" type="button" hidden>Install App</button><div id="ownership">Mondo Studio Pro is a property of <span>Mondo Media Production LLC.</span></div></footer>
 <dialog aria-labelledby="title"><form method="dialog"><button aria-label="Close">×</button></form><h2 id="title"></h2><div id="tool"></div></dialog>
 <dialog id="inbox" aria-labelledby="inboxTitle">
 <form method="dialog"><button aria-label="Close">×</button></form>
 <h2 id="inboxTitle">Notifications</h2>
 <p role="status" id="inboxStatus"></p>
 <div id="inboxBody"></div>
+</dialog>
+<dialog id="noteDialog" aria-labelledby="noteTitle">
+<form method="dialog"><button aria-label="Close quick note">×</button></form>
+<h2 id="noteTitle">Quick note</h2>
+<textarea autofocus aria-label="Note" placeholder="Write a note…"></textarea>
+<div role="status"></div>
 </dialog>
 <script src="/install.js"></script>
 <script src="apps.js"></script>
