@@ -220,22 +220,91 @@ function startInbox(session){
  poll()
 }
 
-const ambientGrid=document.querySelector('#ambientGrid')
-const hoverGrid=matchMedia('(any-hover:hover) and (prefers-reduced-motion:no-preference)')
-let gridFrame
-function clearGrid(){
- cancelAnimationFrame(gridFrame)
- ambientGrid.classList.remove('active')
-}
-window.addEventListener('pointermove',event=>{
- if(home.hidden||event.pointerType!=='mouse'||!hoverGrid.matches)return
- cancelAnimationFrame(gridFrame)
- gridFrame=requestAnimationFrame(()=>{
-  ambientGrid.style.setProperty('--x',event.clientX+'px')
-  ambientGrid.style.setProperty('--y',event.clientY+'px')
-  ambientGrid.classList.add('active')
+function setupDotGrid(canvas){
+ const ctx=canvas.getContext('2d')
+ if(!ctx)return
+ const motion=matchMedia('(any-hover:hover) and (prefers-reduced-motion:no-preference)')
+ const palette=['#09bce7','#357eff','#8052ff','#e448cc','#ff6586','#feb529']
+ const tail=palette.slice(0,5).map(color=>({color}))
+ let width,height,gradient,dots,pointer,frame,last=0
+ function schedule(){
+  if(!frame)frame=requestAnimationFrame(draw)
+ }
+ function resize(){
+  width=canvas.clientWidth
+  height=canvas.clientHeight
+  if(!width||!height)return
+  const scale=Math.min(devicePixelRatio,2)
+  canvas.width=Math.round(width*scale)
+  canvas.height=Math.round(height*scale)
+  ctx.setTransform(scale,0,0,scale,0,0)
+  gradient=ctx.createLinearGradient(0,height,width,0)
+  palette.forEach((color,i)=>gradient.addColorStop(i/(palette.length-1),color))
+  dots=[]
+  const step=width<600?19:24
+  for(let x=width/2%step;x<width;x+=step){
+   for(let y=height/2%step;y<height;y+=step){
+    dots.push({x,y,value:0,opacity:.22+.08*Math.sin(y/90+2*Math.cos(x/190))})
+   }
+  }
+  schedule()
+ }
+ function circle(x,y,r,opacity){
+  ctx.globalAlpha=opacity
+  ctx.beginPath()
+  ctx.arc(x,y,r,0,2*Math.PI)
+  ctx.fill()
+ }
+ function draw(now){
+  frame=0
+  if(!dots||!width||!height)return
+  const dt=Math.min(40,now-last)
+  last=now
+  ctx.clearRect(0,0,width,height)
+  ctx.fillStyle=gradient
+  let moving=false
+  for(const dot of dots){
+   const dx=pointer?dot.x-pointer.x:0
+   const dy=pointer?dot.y-pointer.y:0
+   const distance=Math.sqrt(dx*dx+dy*dy)
+   const goal=pointer?Math.max(0,1-distance/190)**2:0
+   const delta=goal-dot.value
+   if(!motion.matches||Math.abs(delta)<.003)dot.value=goal
+   else{
+    dot.value+=delta*(1-Math.exp(-dt/(delta>0?60:180)))
+    moving=true
+   }
+   const shift=24*dot.value/(distance+20)
+   circle(dot.x+dx*shift,dot.y+dy*shift,1.15+3*dot.value,dot.opacity+.62*dot.value)
+  }
+  if(pointer){
+   let lead=pointer
+   for(const [i,bead] of tail.entries()){
+    const follow=1-Math.exp(-dt/32)
+    bead.x+=(lead.x-bead.x)*follow
+    bead.y+=(lead.y-bead.y)*follow
+    const lag=Math.hypot(pointer.x-bead.x,pointer.y-bead.y)
+    if(lag>1){
+     moving=true
+     ctx.fillStyle=bead.color
+     circle(bead.x,bead.y,8-i,Math.min(.7,(lag-1)/30))
+    }
+    lead=bead
+   }
+  }
+  if(moving)schedule()
+ }
+ function clear(){pointer=null;schedule()}
+ window.addEventListener('pointermove',e=>{
+  if(home.hidden||!motion.matches||e.pointerType!=='mouse')return
+  const next={x:e.clientX,y:e.clientY}
+  if(!pointer)tail.forEach(bead=>Object.assign(bead,next))
+  pointer=next
+  schedule()
  })
-})
-document.documentElement.addEventListener('pointerleave',clearGrid)
-window.addEventListener('blur',clearGrid)
-hoverGrid.addEventListener('change',clearGrid)
+ document.documentElement.addEventListener('pointerleave',clear)
+ window.addEventListener('blur',clear)
+ motion.addEventListener('change',clear)
+ new ResizeObserver(resize).observe(canvas)
+}
+setupDotGrid(document.querySelector('#ambientGrid'))
