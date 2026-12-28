@@ -183,3 +183,25 @@ main>p,#accountStatus{overflow-wrap:anywhere}
  #studioActions b{display:block;font-weight:500}
  #studioActions #bell span{top:auto;right:10px}
 }
+
+#nightMode{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#ebeaf5;color:#42406c}
+#nightMode:hover{background:#dfdcf5}
+@media(max-width:1040px){#studioActions{max-height:calc(100dvh - 100px);overflow-y:auto}}
+.night{color-scheme:dark;background:#14141c}
+.night body,.night .studio-header{background:#14141c;color:#f6f5ff}
+.night :is(#gate,#profileName,dialog,.card,label,#myName,#inbox select){background:#22222e;color:#f6f5ff;border-color:#404050}
+.night .card{box-shadow:0 0 0 1px #373745}
+.night .art{filter:brightness(.82)}
+.night #identity,.night #accessSettings h3,.night strong{color:#f6f5ff}
+.night :is(#identity span,#nameHint,#resetSection,#accessSettings,#inbox time,.studio-footer,p:not(#identity),.desc,#gate .login-actions button){color:#c3c0d4}
+.night :is(#identity bdi,#editName svg,.studio-footer span,#profileName #profileReset){color:#bca8ff}
+.night :is(#gate input,#studioActions,small,dialog button){background:#30303e;color:#f3f1ff;border-color:#49495b}
+.night #gate label{background:transparent}
+.night input::placeholder{color:#bcb9cd}
+@media(min-width:1041px){.night #studioActions{background:transparent}}
+.night :is(#studioMenu,#bell,#limitedLogin,#inboxBody button,#profileName button[type=reset]){background:#393052;color:#d4c4ff}
+.night .studio-actions #logout,.night #profileName #logoutAll{background:#502533;color:#ffa9b4}
+.night #updateStudio:disabled{background:#40404e;color:#c1bfcd}
+.night #nightMode{background:#493b29;color:#ffda89}
+.night #inbox article,.night #accessSettings,.night #resetSection{border-color:#434352}
+.night #feedback,.night #profileName [role=alert]{color:#ffabb6}

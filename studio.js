@@ -432,3 +432,22 @@ document.addEventListener('keydown',event=>{
  }
 })
 matchMedia('(max-width:1040px)').addEventListener('change',closeActions)
+
+const nightButton=document.querySelector('#nightMode')
+function renderNightMode(){
+ const dark=document.documentElement.classList.contains('night')
+ const label=dark?'Light mode':'Night mode'
+ nightButton.title=label
+ nightButton.setAttribute('aria-label',label)
+ nightButton.querySelector('b').textContent=label
+ nightButton.querySelector('path').setAttribute('d',dark?
+  'M17 12a5 5 0 1 1-10 0 5 5 0 0 1 10 0M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4':
+  'M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z')
+ document.querySelector('meta[name="theme-color"]').content=dark?'#14141c':'#f8f8f6'
+}
+nightButton.onclick=()=>{
+ const dark=document.documentElement.classList.toggle('night')
+ try{localStorage.setItem('studio-night',dark?'on':'off')}catch{}
+ renderNightMode()
+}
+renderNightMode()
