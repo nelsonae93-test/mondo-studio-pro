@@ -92,6 +92,10 @@ const portfolioChanges={
  replace:'replaced page credentials',reorder:'reordered pages',revoke:'archived a page',
  unarchive:'restored a page',purge:'permanently deleted an archived page'
 }
+function displayNameOf(value){
+ check(typeof value==='string'&&value.trim().length<=50&&!/[\p{Cc}\p{Cf}]/u.test(value),'Enter a username of up to 50 characters without control characters.',400)
+ return value.trim()
+}
 function validEmail(value){
  if(typeof value!=='string'||value.length>254)return false
  const parts=value.split('@')
@@ -102,9 +106,10 @@ function validEmail(value){
   !local.startsWith('.')&&!local.endsWith('.')&&!local.includes('..')&&labels.length>1&&
   labels.every(label=>/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label))
 }
-function accountActivity(user,username,designation,apps,pinReset){
+function accountActivity(user,username,designation,apps,pinReset,displayName){
  if(!user)return 'Super admin created '+username+' ('+designation+') · Granted access to '+apps.join(', ')
  const changes=[]
+ if((user.displayName||'')!==displayName)changes.push('Username changed from '+(user.displayName||'unset')+' to '+(displayName||'unset'))
  if(user.username!==username)changes.push('Sign-in changed from '+user.username+' to '+username)
  const previous=user.designation??'Limited'
  if(previous!==designation)changes.push('Designation changed from '+previous+' to '+designation)
@@ -182,15 +187,23 @@ export default async function handler(req,res){
    const signature=(level,expiry)=>sign(['studio',level,expiry,null])
    const age=8*3600
    const expiry=String(Date.now()+age*1000)
-   const respond=(level,end,user)=>res.json({
-    designation:user?.designation||(user?'Limited':'Super admin'),role:level,remaining:Number(end)-Date.now(),username:user?.username,
+   const profilePath='studio/super-profile.json'
+   const respond=async(level,end,user)=>{
+    let displayName=user?.displayName
+    if(level==='admin'){
+     const profile=await load(profilePath)
+     if(profile)displayName=(await new Response(profile.stream).json()).displayName
+    }
+    return res.json({
+    designation:user?.designation||(user?'Limited':'Super admin'),role:level,remaining:Number(end)-Date.now(),username:user?.username,displayName,
     allowed:user?.allowed??assignable,
     apps:user?apps.filter(app=>user.allowed.includes(app.name)):apps
-   })
+    })
+   }
    if(action==='login'){
     check(typeof req.body?.key==='string'&&same(req.body.key,secret),'Incorrect studio key.')
     cookie(['admin',expiry,signature('admin',expiry)].join('.'),age)
-    return respond('admin',expiry)
+    return await respond('admin',expiry)
    }
    const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=(admin|user-[A-Za-z0-9_-]{32})\.([0-9]+)\.([a-f0-9]{64})(?:;|$)/)
    const managing=['users','saveUser','revokeUser'].includes(action)
@@ -199,7 +212,14 @@ export default async function handler(req,res){
     if(session[1]==='admin'){
      check(same(session[3],signature('admin',session[2])),'Sign in to Mondo Studio.',401)
      role='admin'
-     if(action==='session')return respond(role,session[2])
+     if(action==='session')return await respond(role,session[2])
+    }
+    if(action==='renameSelf'&&role==='admin'){
+     const displayName=displayNameOf(req.body?.displayName)
+     const profile=await load(profilePath)
+     const snapshot=profile?await new Response(profile.stream).text():null
+     await writeJSON(profilePath,snapshot,{displayName})
+     return res.json({displayName})
     }
     if(managing)check(role==='admin','Super admin access required.')
    }
@@ -211,7 +231,7 @@ export default async function handler(req,res){
     const users=snapshot?JSON.parse(snapshot):[]
     if(action==='requestReset'){
      const name=req.body?.username
-     const target=typeof name==='string'&&users.find(u=>!u.revoked&&u.username.toLowerCase()===name.trim().toLowerCase())
+     const target=validEmail(name?.trim?.())&&users.find(u=>!u.revoked&&u.username.toLowerCase()===name.trim().toLowerCase())
      if(target&&Date.now()-(target.resetRequested||0)>3600000){
       target.resetRequested=Date.now()
       await writeJSON(path,snapshot,users)
@@ -233,7 +253,7 @@ export default async function handler(req,res){
      }
      if(action==='saveUser'){
       check(id===undefined||user,'User not found.',404)
-      check((user&&username===user.username)||validEmail(username),'Enter a valid email address.',400)
+      check(validEmail(username),'Enter a valid email address.',400)
       check(!users.some(u=>u!==user&&u.username.toLowerCase()===username.toLowerCase()),'Email address already registered.',409)
       check(Array.isArray(allowed)&&allowed.length&&allowed.every(a=>assignable.includes(a)),'Select at least one available app.',400)
       const entry=user||{id:random()}
@@ -245,18 +265,20 @@ export default async function handler(req,res){
       const designation=req.body.designation??user?.designation??'Limited'
       check(['Admin','Limited'].includes(designation),'Invalid designation.',400)
       const apps=[...new Set(allowed)]
-      record(entry,accountActivity(user,username,designation,apps,newPin!==''))
+      const displayName=displayNameOf(req.body.displayName??user?.displayName??'')
+      record(entry,accountActivity(user,username,designation,apps,newPin!=='',displayName))
+      entry.displayName=displayName
       entry.pending=designation==='Admin'?[]:(entry.pending||[]).filter(r=>!allowed.includes(r.app))
       Object.assign(entry,{username,designation,allowed:apps,revoked:false,version:random()})
       if(!user)users.push(entry)
      }
      if(action!=='users')await writeJSON(path,snapshot,users)
-     return res.json({assignable,users:users.map(({id,username,allowed,revoked,designation='Limited',resetRequested})=>({id,username,allowed,revoked,designation,resetRequested}))})
+     return res.json({assignable,users:users.map(({id,username,displayName,allowed,revoked,designation='Limited',resetRequested})=>({id,username,displayName,allowed,revoked,designation,resetRequested}))})
     }
     if(action==='pin'){
      const {key,username}=req.body||{}
      check(typeof key==='string'&&/^\d{4}$/.test(key),'Enter four digits.',400)
-     check(typeof username==='string'&&username.trim(),'Enter your email address.',400)
+     check(validEmail(username?.trim?.()),'Enter your email address.',400)
      const user=users.find(u=>u.username.toLowerCase()===username.trim().toLowerCase())
      const attempts='studio/sign-in'+(user?'-'+user.id:'')+'.json'
      const previous=await load(attempts)
@@ -272,14 +294,23 @@ export default async function handler(req,res){
      const level='user-'+user.id
      const proof=sign(['account',level,expiry,user.version])
      cookie([level,expiry,proof].join('.'),age)
-     return respond('member',expiry,user)
+     return await respond('member',expiry,user)
     }
     const [_,level,end,proof]=session
     const user=users.find(u=>'user-'+u.id===level)
     const valid=user&&!user.revoked&&same(proof,sign(['account',level,end,user.version]))
     check(valid,'Sign in to Mondo Studio.',401)
     role='member'
-    if(action==='session')return respond(role,end,user)
+    if(action==='session')return await respond(role,end,user)
+    if(action==='renameSelf'){
+     const displayName=displayNameOf(req.body?.displayName)
+     if(displayName!==(user.displayName||'')){
+      record(user,user.username+' changed their username from '+(user.displayName||'unset')+' to '+(displayName||'unset'))
+      user.displayName=displayName
+      await writeJSON(path,snapshot,users)
+     }
+     return res.json({displayName})
+    }
     if(inbox)return res.json(await notify(user))
     actor=user.username
     check(user.allowed.includes('Mondo Portfolio'),'Portfolio access unavailable.',401)

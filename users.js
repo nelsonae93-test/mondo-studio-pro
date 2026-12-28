@@ -32,9 +32,10 @@ function editAccount(user){
  accountForm.elements.designation.value=user?.designation||'Limited'
  const email=accountForm.elements.username
  const legacy=user&&!user.username.includes('@')
- email.required=!legacy
+ accountForm.elements.displayName.value=user?.displayName||(legacy?user.username:'')
+ email.required=true
  email.value=legacy?'':user?.username||''
- email.placeholder=legacy?'Leave blank to keep '+user.username:'name@example.com'
+ email.placeholder='name@example.com'
  configurePin(!user)
  for(const box of choices)box.checked=user?.allowed.includes(box.value)||false
  saveAccount.textContent=user?(user.revoked?'Restore access':'Save changes'):'Create user'
@@ -72,10 +73,12 @@ async function updateUsers(action,body={}){
    const row=document.createElement('div')
    const info=document.createElement('div')
    const title=document.createElement('strong')
-   title.textContent=user.username+" · "+user.designation
+   title.textContent=(user.displayName||user.username)+" · "+user.designation
    const note=document.createElement('p')
    note.textContent=user.revoked?'Access revoked':user.allowed.join(' · ')
-   info.append(title,note)
+   info.append(title)
+   if(user.displayName)info.append(document.createTextNode(user.username))
+   info.append(note)
    row.append(info)
    accountButton(row,user.revoked?'Restore':'Edit',()=>editAccount(user))
    if(!user.revoked)accountButton(row,'Revoke',()=>{
@@ -99,7 +102,7 @@ accountForm.onsubmit=e=>{
   return
  }
  showPin(false)
- updateUsers('saveUser',{id:editing?.id,designation:accountForm.elements.designation.value,username:accountForm.elements.username.value.trim()||editing?.username,pin:pinInput.disabled?'':pinInput.value,allowed})
+ updateUsers('saveUser',{id:editing?.id,designation:accountForm.elements.designation.value,displayName:accountForm.elements.displayName.value.trim(),username:accountForm.elements.username.value.trim(),pin:pinInput.disabled?'':pinInput.value,allowed})
 }
 cancelEdit.onclick=()=>editAccount()
 

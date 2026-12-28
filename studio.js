@@ -17,8 +17,7 @@ async function enter(action,key){
   gate.reset()
   launch(data.apps,data)
   startInbox(data)
-  if(data.username)document.querySelector('main p').textContent=data.username+' · '+data.designation+' · Choose an app to get started.'
-  if(data.role==='admin')document.querySelector('main p').textContent='Super admin · Choose an app to get started.'
+  setupName(data)
   home.hidden=false
   document.querySelector('dialog').removeAttribute('hidden')
   setTimeout(()=>location.reload(),Math.max(0,data.remaining))
@@ -308,3 +307,46 @@ function setupDotGrid(canvas){
  new ResizeObserver(resize).observe(canvas)
 }
 setupDotGrid(document.querySelector('#ambientGrid'))
+
+function setupName(data){
+ const edit=document.querySelector('#editName')
+ const form=document.querySelector('#profileName')
+ const input=document.querySelector('#myName')
+ const error=form.querySelector('[role=alert]')
+ const save=form.querySelector('[type=submit]')
+ const render=()=>{
+  document.querySelector('#identity bdi').textContent=data.displayName||data.username?.split('@')[0]||'Studio'
+  document.querySelector('#identity span').textContent=data.designation
+ }
+ render()
+ edit.hidden=false
+ document.querySelector('#nameHint').textContent=data.role==='admin'?'For display only. Your super admin key stays the same.':'For display only. Sign in with '+data.username+'.'
+ function toggle(open){
+  edit.setAttribute('aria-expanded',String(open))
+  form.hidden=!open
+  error.textContent=''
+  input.value=data.displayName||''
+  if(open)input.focus()
+  else edit.focus()
+ }
+ edit.onclick=()=>toggle(form.hidden)
+ form.onreset=event=>{event.preventDefault();toggle(false)}
+ form.onsubmit=async event=>{
+  event.preventDefault()
+  if(save.disabled)return
+  save.disabled=edit.disabled=form.querySelector('[type=reset]').disabled=input.disabled=true
+  try{
+   const response=await fetch('/api/portfolio?action=renameSelf',{
+    method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},
+    body:JSON.stringify({displayName:input.value.trim()})
+   })
+   const result=await response.json()
+   if(!response.ok)throw Error(result.error||'Unable to save username.')
+   data.displayName=result.displayName
+   render()
+   edit.disabled=false
+   toggle(false)
+  }catch(e){error.textContent=e.message}
+  finally{save.disabled=edit.disabled=form.querySelector('[type=reset]').disabled=input.disabled=false}
+ }
+}
