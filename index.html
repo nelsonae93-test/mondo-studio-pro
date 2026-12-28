@@ -8,7 +8,6 @@
 <form id="gate" hidden>
 <img src="monogram.svg" width="68" alt="">
 <h1>Mondo Studio</h1>
-<p id="prompt">Enter your username and four-digit PIN</p>
 <div id="memberName"><label for="username">Username</label>
 <input id="username" required autocomplete="username" maxlength="40" placeholder="Username"></div>
 <div id="memberPassword"><label for="pin-entry">Password</label>
@@ -20,7 +19,10 @@
 <button>Sign in →</button>
 </div>
 <div id="feedback" role="status"></div>
-<button type="button" id="switch">Super admin sign-in</button>
+<div class="login-actions">
+<button type="button" id="recover">Reset Password</button>
+<button type="button" id="switch">Super Admin</button>
+</div>
 </form>
 <main hidden>
 <div class="studio-actions">

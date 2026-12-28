@@ -30,6 +30,19 @@ const pin=document.querySelector('#pin-entry')
 const admin=document.querySelector('#admin')
 const change=document.querySelector('#switch')
 const key=gate.elements.key
+const recover=document.querySelector('#recover')
+const submitMember=document.querySelector('#memberSubmit')
+recover.onclick=()=>{
+ if(change.disabled)return
+ pin.disabled=!pin.disabled
+ pin.value=''
+ document.querySelector('#memberPassword').hidden=pin.disabled
+ submitMember.textContent=pin.disabled?'Request reset':'Sign in →'
+ recover.textContent=pin.disabled?'Back to sign in':'Reset Password'
+ change.hidden=pin.disabled
+ message.textContent=''
+ username.focus()
+}
 change.onclick=()=>{
  admin.hidden=!admin.hidden
  document.querySelector('#memberPassword').hidden=!admin.hidden
@@ -39,8 +52,8 @@ change.onclick=()=>{
  pin.disabled=!admin.hidden
  gate.reset()
  message.textContent=''
- document.querySelector('#prompt').textContent=admin.hidden?'Enter your username and four-digit PIN':'Sign in with your studio key'
- change.textContent=admin.hidden?'Super admin sign-in':'User sign-in'
+ recover.hidden=!admin.hidden
+ change.textContent=admin.hidden?'Super Admin':'User sign-in'
  if(admin.hidden)username.focus()
  else key.focus()
 }
@@ -52,6 +65,20 @@ gate.onsubmit=async event=>{
  event.preventDefault()
  const member=admin.hidden
  if(change.disabled)return
+ if(member&&pin.disabled){
+  submitMember.disabled=recover.disabled=change.disabled=true
+  message.textContent='Sending request…'
+  try{
+   const response=await fetch('/api/portfolio?action=requestReset',{
+    method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},
+    body:JSON.stringify({username:username.value.trim()})
+   })
+   if(!response.ok)throw Error()
+   message.textContent='If this account is active, the super admin will receive your request.'
+  }catch{message.textContent='Unable to send the request. Please try again.'}
+  finally{submitMember.disabled=recover.disabled=change.disabled=false}
+  return
+ }
  if(member&&pin.value.length!==4){message.textContent='Enter four digits.';pin.focus();return}
  const field=member?pin:key
  change.disabled=field.readOnly=admin.querySelector('button').disabled=true

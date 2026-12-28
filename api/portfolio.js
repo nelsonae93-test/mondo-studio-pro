@@ -142,6 +142,9 @@ async function notifications(action,body,member,users,persist){
  const pending=visible.flatMap(u=>(u.pending||[]).map(r=>({...r,username:u.username}))).sort((a,b)=>b.time-a.time)
  const events=superAdmin?users.flatMap(u=>u.events||[]):member.events||[]
  if(superAdmin){
+  for(const u of users)if(u.resetRequested&&!u.revoked&&Date.now()-u.resetRequested<86400000){
+   events.push({time:u.resetRequested,text:'Password reset requested for '+u.username+'. Verify their identity before using Create Users → Edit → Reset PIN.'})
+  }
   const library=await load(index)
   if(library)events.push(...(JSON.parse(await new Response(library.stream).text()).events||[]))
  }
@@ -181,7 +184,7 @@ export default async function handler(req,res){
    }
    const session=req.headers.cookie?.match(/(?:^|; *)__Host-studio=(admin|user-[A-Za-z0-9_-]{32})\.([0-9]+)\.([a-f0-9]{64})(?:;|$)/)
    const managing=['users','saveUser','revokeUser'].includes(action)
-   if(action!=='pin'){
+   if(action!=='pin'&&action!=='requestReset'){
     check(session&&Number(session[2])>Date.now(),'Sign in to Mondo Studio.',401)
     if(session[1]==='admin'){
      check(same(session[3],signature('admin',session[2])),'Sign in to Mondo Studio.',401)
@@ -196,6 +199,15 @@ export default async function handler(req,res){
     const source=await load(path)
     const snapshot=source?await new Response(source.stream).text():null
     const users=snapshot?JSON.parse(snapshot):[]
+    if(action==='requestReset'){
+     const name=req.body?.username
+     const target=typeof name==='string'&&users.find(u=>!u.revoked&&u.username.toLowerCase()===name.trim().toLowerCase())
+     if(target&&Date.now()-(target.resetRequested||0)>3600000){
+      target.resetRequested=Date.now()
+      await writeJSON(path,snapshot,users)
+     }
+     return res.json({ok:true})
+    }
     const notify=member=>notifications(action,req.body||{},member,users,()=>writeJSON(path,snapshot,users))
     if(inbox&&role==='admin')return res.json(await notify(null))
     if(managing){
@@ -205,6 +217,7 @@ export default async function handler(req,res){
       check(user,'User not found.',404)
       record(user,'Super admin revoked all Studio access for '+user.username+' · '+user.allowed.join(', '))
       user.pending=[]
+      delete user.resetRequested
       user.revoked=true
       user.version=random()
      }
@@ -216,6 +229,7 @@ export default async function handler(req,res){
       const entry=user||{id:random()}
       if(!user||newPin!==''){
        check(typeof newPin==='string'&&/^\d{4}$/.test(newPin),'Enter a four-digit PIN.',400)
+       delete entry.resetRequested
        entry.proof=sign(['user-pin',entry.id,newPin])
       }
       const designation=req.body.designation??user?.designation??'Limited'
