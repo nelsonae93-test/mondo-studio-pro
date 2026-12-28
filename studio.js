@@ -30,22 +30,14 @@ const pin=document.querySelector('#pin-entry')
 const admin=document.querySelector('#admin')
 const change=document.querySelector('#switch')
 const key=gate.elements.key
-const dots=[...document.querySelectorAll('#digits b')]
-function paint(){
- dots.forEach((dot,i)=>{
-  dot.textContent=i<pin.value.length?'•':''
-  dot.classList.toggle('current',i===pin.value.length)
- })
-}
 change.onclick=()=>{
  admin.hidden=!admin.hidden
- document.querySelector('#digits').hidden=!admin.hidden
+ document.querySelector('#memberPassword').hidden=!admin.hidden
  document.querySelector('#memberName').hidden=document.querySelector('#memberSubmit').hidden=!admin.hidden
  username.disabled=!admin.hidden
  key.disabled=admin.hidden
  pin.disabled=!admin.hidden
  gate.reset()
- paint()
  message.textContent=''
  document.querySelector('#prompt').textContent=admin.hidden?'Enter your username and four-digit PIN':'Sign in with your studio key'
  change.textContent=admin.hidden?'Super admin sign-in':'User sign-in'
@@ -54,7 +46,6 @@ change.onclick=()=>{
 }
 pin.oninput=()=>{
  pin.value=pin.value.replace(/[^0-9]/g,'')
- paint()
 
 }
 gate.onsubmit=async event=>{
@@ -68,7 +59,6 @@ gate.onsubmit=async event=>{
  await enter(member?'pin':'login',field.value.trim())
  change.disabled=field.readOnly=admin.querySelector('button').disabled=false
  field.value=''
- paint()
  if(!gate.hidden)field.focus()
 }
 enter('session').then(()=>{if(!gate.hidden)username.focus()})
