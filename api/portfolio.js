@@ -92,6 +92,24 @@ const portfolioChanges={
  replace:'replaced page credentials',reorder:'reordered pages',revoke:'archived a page',
  unarchive:'restored a page',purge:'permanently deleted an archived page'
 }
+function accountActivity(user,username,designation,apps,pinReset){
+ if(!user)return 'Super admin created '+username+' ('+designation+') · Granted access to '+apps.join(', ')
+ const changes=[]
+ if(user.username!==username)changes.push('Username changed from '+user.username+' to '+username)
+ const previous=user.designation??'Limited'
+ if(previous!==designation)changes.push('Designation changed from '+previous+' to '+designation)
+ if(user.revoked){
+  changes.push('Restored access to '+apps.join(', '))
+ }else{
+  const added=apps.filter(app=>!user.allowed.includes(app))
+  const removed=user.allowed.filter(app=>!apps.includes(app))
+  if(added.length)changes.push('Granted access to '+added.join(', '))
+  if(removed.length)changes.push('Removed access to '+removed.join(', '))
+ }
+ if(pinReset)changes.push('PIN reset')
+ if(!changes.length)return 'Super admin saved '+username+' without changes and invalidated existing sessions.'
+ return 'Super admin updated '+username+' · '+changes.join(' · ')
+}
 function record(target,text){
  target.events=[{text,time:Date.now()},...(target.events||[])].slice(0,60)
 }
@@ -185,7 +203,7 @@ export default async function handler(req,res){
      const user=users.find(u=>u.id===id)
      if(action==='revokeUser'){
       check(user,'User not found.',404)
-      record(user,'Super admin revoked access for '+user.username+'.')
+      record(user,'Super admin revoked all Studio access for '+user.username+' · '+user.allowed.join(', '))
       user.pending=[]
       user.revoked=true
       user.version=random()
@@ -202,9 +220,10 @@ export default async function handler(req,res){
       }
       const designation=req.body.designation??user?.designation??'Limited'
       check(['Admin','Limited'].includes(designation),'Invalid designation.',400)
-      record(entry,'Super admin '+(!user?'created ':user.revoked?'restored ':'updated ')+username+' ('+designation+') · '+allowed.join(', '))
+      const apps=[...new Set(allowed)]
+      record(entry,accountActivity(user,username,designation,apps,newPin!==''))
       entry.pending=designation==='Admin'?[]:(entry.pending||[]).filter(r=>!allowed.includes(r.app))
-      Object.assign(entry,{username,designation,allowed:[...new Set(allowed)],revoked:false,version:random()})
+      Object.assign(entry,{username,designation,allowed:apps,revoked:false,version:random()})
       if(!user)users.push(entry)
      }
      if(action!=='users')await writeJSON(path,snapshot,users)
