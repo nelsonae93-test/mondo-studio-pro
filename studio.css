@@ -102,7 +102,8 @@ output{overflow-wrap:anywhere}
 #appChoices input{margin:0;flex:none}
 
 .studio-actions{float:right;display:flex;align-items:center;gap:12px}
-.studio-actions #logout{margin:0}
+.studio-actions #logout{margin:0;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:12px;background:#ffe8eb;color:#c0213c}
+.studio-actions #logout:hover{background:#ffd8df}
 #bell{position:relative;display:grid;place-items:center;width:48px;height:48px;background:#efeafe;color:#5034ad;border-radius:12px}
 #bell span{position:absolute;top:-6px;right:-6px;padding:3px 6px;min-width:21px;background:#cd2447;color:white;font-size:12px;border-radius:20px}
 #inbox{max-height:85dvh;padding:24px}
@@ -143,8 +144,8 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 #updateStudio:enabled:hover{background:#4925cc}
 @media(max-width:380px){.studio-actions{gap:7px}}
 #identity,#profileName{overflow-wrap:anywhere}
-#editName{padding:4px;background:transparent;color:#5635cc;font-size:15px}
-#editName:hover{text-decoration:underline}
+#editName{display:inline-grid;place-items:center;vertical-align:middle;width:32px;height:32px;margin-left:6px;padding:0;border-radius:50%;background:transparent;color:#5635cc}
+#editName:hover,#editName[aria-expanded=true]{background:#efeafe}
 #profileName{float:none;margin-top:16px;padding:20px;width:min(100%,440px);background:white;border:1px solid #e5e1f3;border-radius:16px}
 #profileName label{padding:0;border:0;color:inherit}
 #myName{width:100%;margin:8px 0;padding:12px;border:1px solid #dddce6;border-radius:10px}
@@ -154,5 +155,7 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 #profileName button[type=reset]{background:#efeafe;color:#5034ad}
 #identity{font-size:clamp(24px,2.2vw,34px);line-height:1.12;color:#24232b;font-weight:500}
 #identity bdi{color:#603bef;font-weight:600}
-#identity span{font-size:14px;color:#686870;font-weight:400}
-#editName{font-size:14px;font-weight:400;margin-left:6px}
+#identity span{display:block;margin-top:7px;font-size:14px;color:#686870;font-weight:400}
+#resetSection{margin-top:16px;border-top:1px solid #eee;font-size:14px;color:#686870}
+#profileName #profileReset{background:transparent;color:#5635cc;padding:4px 0}
+#profileName #profileReset:disabled{color:#686870}

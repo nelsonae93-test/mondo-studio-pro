@@ -19,7 +19,7 @@
 <button type="button" id="resetPin" hidden>Reset PIN</button>
 <label for="userPin">PIN</label>
 <div class="pin-entry">
-<input id="userPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" required autocomplete="new-password">
+<input id="userPin" name="pin" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" required autocomplete="new-password">
 <button type="button" id="togglePin" aria-label="Show PIN" aria-controls="userPin">
 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
 <path d="M2 12Q12 -4 22 12Q12 28 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="slash" d="M3 3l18 18"/>

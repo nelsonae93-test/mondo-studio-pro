@@ -14,7 +14,7 @@
 <div id="memberName"><label for="username">Email address</label>
 <input id="username" type="email" required autocomplete="username" maxlength="254" inputmode="email" autocapitalize="none" spellcheck="false" placeholder="name@example.com"></div>
 <div id="memberPassword"><label for="pin-entry">Password</label>
-<input id="pin-entry" type="password" inputmode="numeric" autocomplete="current-password" maxlength="4" required placeholder="Four-digit PIN"></div>
+<input id="pin-entry" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" required placeholder="4–6 digit PIN"></div>
 <button id="memberSubmit">Sign in →</button>
 <div id="admin" hidden>
 <label for="studio-key">Super admin key</label>
@@ -32,15 +32,19 @@
 <div class="studio-actions">
 <button id="updateStudio" type="button" aria-label="Update app" disabled title="Checking for updates"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></button>
 <button id="bell" aria-label="Notifications" title="Notifications" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21q2 2 4 0M12 2v1"/></svg><span hidden></span></button>
-<button id="logout">Sign out</button></div>
+<button id="logout" aria-label="Sign out" title="Sign out"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/></svg></button></div>
 <h1><img id="mark" src="monogram.svg" alt="">Mondo Studio Pro</h1>
-<p id="identity">Welcome! <bdi></bdi><br><span></span> <button id="editName" hidden aria-expanded="false" aria-controls="profileName">Edit username</button></p>
+<p id="identity">Welcome! <bdi></bdi><button id="editName" aria-label="Edit profile" title="Edit profile" hidden aria-expanded="false" aria-controls="profileName"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg></button><span></span></p>
 <form id="profileName" hidden>
 <label for="myName">Username</label>
 <input id="myName" maxlength="50" autocomplete="nickname" placeholder="Display name" aria-describedby="nameHint">
 <div id="nameHint"></div>
 <div role="alert"></div>
 <button type="submit">Save</button> <button type="reset">Cancel</button>
+<div id="resetSection" hidden>
+<button id="profileReset" type="button">Request password reset</button>
+<div role="status"></div>
+</div>
 </form>
 <section>
 <h2>All apps <small>6</small></h2>

@@ -229,14 +229,16 @@ export default async function handler(req,res){
     const source=await load(path)
     const snapshot=source?await new Response(source.stream).text():null
     const users=snapshot?JSON.parse(snapshot):[]
-    if(action==='requestReset'){
-     const name=req.body?.username
-     const target=validEmail(name?.trim?.())&&users.find(u=>!u.revoked&&u.username.toLowerCase()===name.trim().toLowerCase())
+    const requestReset=async target=>{
      if(target&&Date.now()-(target.resetRequested||0)>3600000){
       target.resetRequested=Date.now()
       await writeJSON(path,snapshot,users)
      }
      return res.json({ok:true})
+    }
+    if(action==='requestReset'){
+     const name=req.body?.username
+     return await requestReset(validEmail(name?.trim?.())&&users.find(u=>!u.revoked&&u.username.toLowerCase()===name.trim().toLowerCase()))
     }
     const notify=member=>notifications(action,req.body||{},member,users,()=>writeJSON(path,snapshot,users))
     if(inbox&&role==='admin')return res.json(await notify(null))
@@ -258,7 +260,7 @@ export default async function handler(req,res){
       check(Array.isArray(allowed)&&allowed.length&&allowed.every(a=>assignable.includes(a)),'Select at least one available app.',400)
       const entry=user||{id:random()}
       if(!user||newPin!==''){
-       check(typeof newPin==='string'&&/^\d{4}$/.test(newPin),'Enter a four-digit PIN.',400)
+       check(typeof newPin==='string'&&/^\d{4,6}$/.test(newPin),'Enter a PIN with 4–6 digits.',400)
        delete entry.resetRequested
        entry.proof=sign(['user-pin',entry.id,newPin])
       }
@@ -277,7 +279,7 @@ export default async function handler(req,res){
     }
     if(action==='pin'){
      const {key,username}=req.body||{}
-     check(typeof key==='string'&&/^\d{4}$/.test(key),'Enter four digits.',400)
+     check(typeof key==='string'&&/^\d{4,6}$/.test(key),'Enter 4–6 digits.',400)
      check(validEmail(username?.trim?.()),'Enter your email address.',400)
      const user=users.find(u=>u.username.toLowerCase()===username.trim().toLowerCase())
      const attempts='studio/sign-in'+(user?'-'+user.id:'')+'.json'
@@ -301,6 +303,7 @@ export default async function handler(req,res){
     const valid=user&&!user.revoked&&same(proof,sign(['account',level,end,user.version]))
     check(valid,'Sign in to Mondo Studio.',401)
     role='member'
+    if(action==='requestOwnReset')return await requestReset(user)
     if(action==='session')return await respond(role,end,user)
     if(action==='renameSelf'){
      const displayName=displayNameOf(req.body?.displayName)

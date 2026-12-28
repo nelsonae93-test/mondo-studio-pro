@@ -78,7 +78,7 @@ gate.onsubmit=async event=>{
   finally{submitMember.disabled=recover.disabled=change.disabled=false}
   return
  }
- if(member&&pin.value.length!==4){message.textContent='Enter four digits.';pin.focus();return}
+ if(member&&!/^\d{4,6}$/.test(pin.value)){message.textContent='Enter 4–6 digits.';pin.focus();return}
  const field=member?pin:key
  change.disabled=field.readOnly=admin.querySelector('button').disabled=true
  message.textContent='Signing in…'
@@ -312,6 +312,24 @@ function setupName(data){
  const edit=document.querySelector('#editName')
  const form=document.querySelector('#profileName')
  const input=document.querySelector('#myName')
+ if(data.role==='member'){
+  const section=form.querySelector('#resetSection')
+  const request=section.querySelector('button')
+  const status=section.querySelector('[role=status]')
+  section.hidden=false
+  request.onclick=async()=>{
+   request.disabled=true
+   status.textContent='Sending request…'
+   try{
+    const response=await fetch('/api/portfolio?action=requestOwnReset',{method:'POST',headers:{'X-Studio':'1'}})
+    if(!response.ok)throw Error()
+    status.textContent='Your reset request is with the super admin. Your current PIN still works.'
+   }catch{
+    status.textContent='Could not send your request. Refresh and try again.'
+    request.disabled=false
+   }
+  }
+ }
  const error=form.querySelector('[role=alert]')
  const save=form.querySelector('[type=submit]')
  const render=()=>{

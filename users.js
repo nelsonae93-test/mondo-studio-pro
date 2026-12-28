@@ -16,7 +16,7 @@ function configurePin(change){
  pinInput.value=''
  pinInput.disabled=togglePin.hidden=!change
  pinInput.required=change
- pinInput.placeholder=change?'Four digits':'Current PIN unchanged'
+ pinInput.placeholder=change?'4–6 digits':'Current PIN unchanged'
  resetPin.hidden=!editing
  resetPin.textContent=change?'Cancel reset':'Reset PIN'
 }
