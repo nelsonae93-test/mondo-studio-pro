@@ -195,10 +195,10 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 .night #identity,.night #accessSettings h3,.night strong{color:#f6f5ff}
 .night :is(#identity span,#nameHint,#resetSection,#accessSettings,#inbox time,.studio-footer,p:not(#identity),.desc,#gate .login-actions button){color:#c3c0d4}
 .night :is(#identity bdi,#editName svg,.studio-footer span,#profileName #profileReset){color:#bca8ff}
-.night :is(#gate input,#studioActions,small,dialog button){background:#30303e;color:#f3f1ff;border-color:#49495b}
+.night :is(#gate input,small,dialog button){background:#30303e;color:#f3f1ff;border-color:#49495b}
 .night #gate label{background:transparent}
 .night input::placeholder{color:#bcb9cd}
-@media(min-width:1041px){.night #studioActions{background:transparent}}
+@media(max-width:1040px){.night #studioActions{background:#30303e;border-color:#49495b}}
 .night :is(#studioMenu,#bell,#limitedLogin,#inboxBody button,#profileName button[type=reset]){background:#393052;color:#d4c4ff}
 .night .studio-actions #logout,.night #profileName #logoutAll{background:#502533;color:#ffa9b4}
 .night #updateStudio:disabled{background:#40404e;color:#c1bfcd}
@@ -222,3 +222,20 @@ main:has(#quickNote){padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))
 #noteDialog{padding:22px;max-height:85dvh}
 #noteDialog textarea{display:block;width:100%;height:min(32dvh,240px);margin:20px 0 10px;padding:12px;border-radius:12px;border:1px solid #9694ab;line-height:1.5;resize:vertical}
 #noteDialog [role=status]{font-size:14px;opacity:.8}
+
+input[type=search]{background:transparent}
+.welcomeRow{display:flex;align-items:center;gap:12px;margin-top:clamp(26px,2.5vw,40px)}
+.welcomeRow #identity{margin:0;min-width:0;flex:1}
+#notebook{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;background:#efeafe;color:#5034ad}
+.night #notebook{background:#393052;color:#d4c4ff}
+#notebook:hover{filter:brightness(.94)}
+#notesList{max-height:80dvh;padding:22px}
+#notesList p{font-size:14px}
+.noteActions{display:flex;justify-content:space-between;margin-top:18px}
+#saveNote,#newNote{background:#603bef;color:white;padding:10px 22px}
+#saveNote:disabled{opacity:.5;cursor:default}
+#newNote{margin:16px 0}
+#entries{display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#entries button{text-align:left;overflow-wrap:anywhere;padding:14px}
+#entries button:hover{outline:2px solid #9378ff}
+#entries time{display:block;font-size:13px;margin-top:6px;opacity:.75}

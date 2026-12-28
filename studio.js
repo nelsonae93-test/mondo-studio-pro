@@ -458,26 +458,73 @@ function setupQuickNote(data){
  const dialog=document.querySelector('#noteDialog')
  const field=dialog.querySelector('textarea')
  const status=dialog.querySelector('[role=status]')
- let unsaved=false
- document.querySelector('#quickNote').onclick=()=>{
-  if(!unsaved){
-   try{
-    field.value=localStorage.getItem(key)||''
-    status.textContent='Auto-saves in this browser only.'
-   }catch{status.textContent='Storage unavailable. Copy your note before leaving.'}
-  }
+ const list=document.querySelector('#notesList')
+ const entries=list.querySelector('#entries')
+ const save=dialog.querySelector('#saveNote')
+ const prefix=key+':entry:'
+ let current,failed=false
+ function openNote(id,text){
+  list.close()
+  current=id
+  field.value=text
+  save.disabled=!text.trim()
+  status.textContent='Auto-saves in this browser only.'
   dialog.showModal()
+  field.focus()
  }
- field.oninput=()=>{
-  try{
-   if(field.value)localStorage.setItem(key,field.value)
-   else localStorage.removeItem(key)
-   unsaved=false
-   status.textContent=field.value?'Saved in this browser only.':'Note cleared.'
-  }catch{
-   unsaved=true
-   status.textContent='Could not save. Copy your note before leaving.'
+ function persist(){
+  save.disabled=!field.value.trim()
+  if(save.disabled){
+   failed=false
+   status.textContent='Empty notes are not saved.'
+   return false
   }
+  try{
+   const value=current===key?field.value:JSON.stringify({text:field.value,time:Date.now()})
+   localStorage.setItem(current,value)
+   failed=false
+   status.textContent='Saved in this browser only.'
+   return true
+  }catch{
+   failed=true
+   status.textContent='Could not save. Copy your note before leaving.'
+   return false
+  }
+ }
+ function showNotebook(){
+  if(failed&&!persist()){if(!dialog.open)dialog.showModal();return}
+  dialog.close()
+  entries.replaceChildren()
+  try{
+   const notes=[]
+   const original=localStorage.getItem(key)
+   if(original)notes.push({id:key,text:original,time:0})
+   for(const id of Object.keys(localStorage)){
+    if(!id.startsWith(prefix))continue
+    const note=JSON.parse(localStorage.getItem(id))
+    notes.push({...note,id})
+   }
+   notes.sort((a,b)=>b.time-a.time)
+   for(const note of notes){
+    const row=document.createElement('button')
+    row.textContent=note.text.slice(0,100)+(note.text.length>100?'…':'')
+    const date=document.createElement('time')
+    date.textContent=note.time?new Date(note.time).toLocaleString():'Original quick note'
+    row.append(date)
+    row.onclick=()=>openNote(note.id,note.text)
+    entries.append(row)
+   }
+   if(!notes.length)entries.textContent='No saved notes yet.'
+  }catch{entries.textContent='Could not load notes from this browser.'}
+  list.showModal()
+ }
+ field.oninput=persist
+ save.onclick=()=>{if(persist())dialog.close()}
+ document.querySelector('#notebook').onclick=showNotebook
+ document.querySelector('#allNotes').onclick=showNotebook
+ document.querySelector('#quickNote').onclick=document.querySelector('#newNote').onclick=()=>{
+  if(failed){dialog.showModal();return}
+  openNote(prefix+crypto.randomUUID(),'')
  }
  const header=document.querySelector('.studio-header')
  const footer=document.querySelector('.studio-footer')

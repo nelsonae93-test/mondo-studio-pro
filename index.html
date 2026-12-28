@@ -39,7 +39,8 @@
 <button id="nightMode" type="button" aria-label="Night mode" title="Night mode"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/></svg><b>Night mode</b></button></div>
 <h1><img id="mark" src="monogram.svg" alt=""><span class="wordmark">Mondo Studio <span class="pro-badge">Pro</span></span></h1>
 </header>
-<p id="identity">Welcome! <button id="editName" aria-label="Edit profile" title="Edit profile" hidden aria-expanded="false" aria-controls="profileName"><bdi></bdi><svg hidden aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m6 0h8M3 17h8m6 0h4M7 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0m4 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg></button><span></span></p>
+<div class="welcomeRow"><p id="identity">Welcome! <button id="editName" aria-label="Edit profile" title="Edit profile" hidden aria-expanded="false" aria-controls="profileName"><bdi></bdi><svg hidden aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m6 0h8M3 17h8m6 0h4M7 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0m4 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg></button><span></span></p>
+<button id="notebook" title="Saved notes" aria-label="Saved notes" aria-haspopup="dialog"><svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="15" height="18" rx="3"/><path d="M3 7h4M3 12h4M3 17h4M11 8h5m-5 4h3"/></svg></button></div>
 <form id="profileName" hidden>
 <label for="myName">Username</label>
 <input id="myName" maxlength="50" autocomplete="nickname" placeholder="Display name" aria-describedby="nameHint">
@@ -74,11 +75,19 @@
 <p role="status" id="inboxStatus"></p>
 <div id="inboxBody"></div>
 </dialog>
+<dialog id="notesList" aria-labelledby="savedTitle">
+<form method="dialog"><button aria-label="Close notebook">×</button></form>
+<h2 id="savedTitle">Saved notes</h2>
+<p>Stored in this browser only.</p>
+<button id="newNote">+ New note</button>
+<div id="entries"></div>
+</dialog>
 <dialog id="noteDialog" aria-labelledby="noteTitle">
 <form method="dialog"><button aria-label="Close quick note">×</button></form>
 <h2 id="noteTitle">Quick note</h2>
 <textarea autofocus aria-label="Note" placeholder="Write a note…"></textarea>
 <div role="status"></div>
+<div class="noteActions"><button id="allNotes">All notes</button><button id="saveNote">Save</button></div>
 </dialog>
 <script src="/install.js"></script>
 <script src="apps.js"></script>
