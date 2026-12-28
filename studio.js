@@ -313,6 +313,9 @@ function setupName(data){
  const form=document.querySelector('#profileName')
  const input=document.querySelector('#myName')
  if(data.role==='member'){
+  const pencil=edit.querySelector('svg')
+  pencil.querySelector('path').setAttribute('d','M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4')
+  pencil.removeAttribute('hidden')
   const section=form.querySelector('#resetSection')
   const request=section.querySelector('button')
   const status=section.querySelector('[role=status]')
