@@ -34,13 +34,20 @@
 <button id="bell" aria-label="Notifications" title="Notifications" aria-haspopup="dialog"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9a6 6 0 0 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8M10 21q2 2 4 0M12 2v1"/></svg><span hidden></span></button>
 <button id="logout" aria-label="Sign out" title="Sign out"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h5M9 12h12m-5-5 5 5-5 5"/></svg></button></div>
 <h1><img id="mark" src="monogram.svg" alt="">Mondo Studio Pro</h1>
-<p id="identity">Welcome! <bdi></bdi><button id="editName" aria-label="Edit profile" title="Edit profile" hidden aria-expanded="false" aria-controls="profileName"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4a2.83 2.83 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg></button><span></span></p>
+<p id="identity">Welcome! <button id="editName" aria-label="Edit profile" title="Edit profile" hidden aria-expanded="false" aria-controls="profileName"><bdi></bdi><svg hidden aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h4m6 0h8M3 17h8m6 0h4M7 7a3 3 0 1 0 6 0 3 3 0 1 0-6 0m4 10a3 3 0 1 0 6 0 3 3 0 1 0-6 0"/></svg></button><span></span></p>
 <form id="profileName" hidden>
 <label for="myName">Username</label>
 <input id="myName" maxlength="50" autocomplete="nickname" placeholder="Display name" aria-describedby="nameHint">
 <div id="nameHint"></div>
 <div role="alert"></div>
 <button type="submit">Save</button> <button type="reset">Cancel</button>
+<div id="accessSettings" hidden>
+<h3>Studio access</h3>
+<div id="loginState"></div>
+<button type="button" id="limitedLogin"></button>
+<button type="button" id="logoutAll">Sign out all users</button>
+<div role="status"></div>
+</div>
 <div id="resetSection" hidden>
 <button id="profileReset" type="button">Request password reset</button>
 <div role="status"></div>

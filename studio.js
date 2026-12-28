@@ -334,9 +334,15 @@ function setupName(data){
  const save=form.querySelector('[type=submit]')
  const render=()=>{
   document.querySelector('#identity bdi').textContent=data.displayName||data.username?.split('@')[0]||'Studio'
-  document.querySelector('#identity span').textContent=data.designation
+  document.querySelector('#identity span').textContent=data.designation+(data.username?' · '+data.username:'')
  }
  render()
+ if(data.role==='admin'){
+  edit.querySelector('svg').removeAttribute('hidden')
+  edit.title='Profile and Studio settings'
+  edit.setAttribute('aria-label',edit.title)
+  setupAccess(form,data.limitedPaused)
+ }
  edit.hidden=false
  document.querySelector('#nameHint').textContent=data.role==='admin'?'For display only. Your super admin key stays the same.':'For display only. Sign in with '+data.username+'.'
  function toggle(open){
@@ -366,5 +372,42 @@ function setupName(data){
    toggle(false)
   }catch(e){error.textContent=e.message}
   finally{save.disabled=edit.disabled=form.querySelector('[type=reset]').disabled=input.disabled=false}
+ }
+}
+
+function setupAccess(form,paused){
+ const panel=form.querySelector('#accessSettings')
+ const toggle=panel.querySelector('#limitedLogin')
+ const logout=panel.querySelector('#logoutAll')
+ const status=panel.querySelector('[role=status]')
+ panel.hidden=false
+ function renderAccess(){
+  panel.querySelector('#loginState').textContent=paused?'Limited users cannot sign in.':'Limited users can sign in.'
+  toggle.textContent=paused?'Enable Limited sign-ins':'Disable Limited sign-ins'
+ }
+ renderAccess()
+ async function apply(action,body){
+  panel.inert=true
+  status.textContent='Updating…'
+  try{
+   const response=await fetch('/api/portfolio?action='+action,{
+    method:'POST',headers:{'Content-Type':'application/json','X-Studio':'1'},body:JSON.stringify(body)
+   })
+   const result=await response.json()
+   if(!response.ok)throw Error(result.error||'Unable to update access.')
+   if(action==='logoutAll'){location.replace('/');return}
+   paused=result.limitedPaused
+   renderAccess()
+   status.textContent='Sign-in settings updated.'
+  }catch(error){status.textContent=error.message}
+  finally{panel.inert=false}
+ }
+ toggle.onclick=()=>{
+  if(confirm(paused?'Allow Limited users to sign in again?':'Block new Limited sign-ins? Existing sessions and admin access will continue.')){
+   apply('setLimitedLogin',{paused:!paused})
+  }
+ }
+ logout.onclick=()=>{
+  if(confirm('Sign out all Studio users on every device, including yourself?'))apply('logoutAll',{})
  }
 }

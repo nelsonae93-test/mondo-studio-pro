@@ -184,18 +184,20 @@ export default async function handler(req,res){
     cookie('',0)
     return res.json({ok:true})
    }
-   const signature=(level,expiry)=>sign(['studio',level,expiry,null])
    const age=8*3600
    const expiry=String(Date.now()+age*1000)
    const profilePath='studio/super-profile.json'
+   const sourceProfile=await load(profilePath)
+   const originalProfile=sourceProfile?await new Response(sourceProfile.stream).text():null
+   const settings=originalProfile?JSON.parse(originalProfile):{}
+   // Keep pre-existing cookies valid until the first global sign-out.
+   const signature=(level,end)=>sign(['studio',level,end,settings.sessionVersion??null])
+   const memberSignature=(level,end,user)=>sign(['account',level,end,user.version,...(settings.sessionVersion?[settings.sessionVersion]:[])])
    const respond=async(level,end,user)=>{
-    let displayName=user?.displayName
-    if(level==='admin'){
-     const profile=await load(profilePath)
-     if(profile)displayName=(await new Response(profile.stream).json()).displayName
-    }
+    const displayName=user?user.displayName:settings.displayName
+    const limitedPaused=level==='admin'?!!settings.limitedPaused:undefined
     return res.json({
-    designation:user?.designation||(user?'Limited':'Super admin'),role:level,remaining:Number(end)-Date.now(),username:user?.username,displayName,
+    designation:user?.designation||(user?'Limited':'Super admin'),role:level,remaining:Number(end)-Date.now(),username:user?.username,displayName,limitedPaused,
     allowed:user?.allowed??assignable,
     apps:user?apps.filter(app=>user.allowed.includes(app.name)):apps
     })
@@ -216,10 +218,20 @@ export default async function handler(req,res){
     }
     if(action==='renameSelf'&&role==='admin'){
      const displayName=displayNameOf(req.body?.displayName)
-     const profile=await load(profilePath)
-     const snapshot=profile?await new Response(profile.stream).text():null
-     await writeJSON(profilePath,snapshot,{displayName})
+     await writeJSON(profilePath,originalProfile,{...settings,displayName})
      return res.json({displayName})
+    }
+    if(action==='logoutAll'||action==='setLimitedLogin'){
+     check(role==='admin','Super admin access required.')
+     if(action==='logoutAll'){
+      settings.sessionVersion=random()
+     }else{
+      check(typeof req.body?.paused==='boolean','Choose a sign-in setting.',400)
+      settings.limitedPaused=req.body.paused
+     }
+     await writeJSON(profilePath,originalProfile,settings)
+     if(action==='logoutAll')cookie('',0)
+     return res.json({limitedPaused:!!settings.limitedPaused})
     }
     if(managing)check(role==='admin','Super admin access required.')
    }
@@ -294,13 +306,14 @@ export default async function handler(req,res){
       check(false,'Incorrect email or PIN, or access revoked.')
      }
      const level='user-'+user.id
-     const proof=sign(['account',level,expiry,user.version])
+     check(!settings.limitedPaused||user.designation==='Admin','Sign-in is temporarily disabled for Limited users.',403)
+     const proof=memberSignature(level,expiry,user)
      cookie([level,expiry,proof].join('.'),age)
      return await respond('member',expiry,user)
     }
     const [_,level,end,proof]=session
     const user=users.find(u=>'user-'+u.id===level)
-    const valid=user&&!user.revoked&&same(proof,sign(['account',level,end,user.version]))
+    const valid=user&&!user.revoked&&same(proof,memberSignature(level,end,user))
     check(valid,'Sign in to Mondo Studio.',401)
     role='member'
     if(action==='requestOwnReset')return await requestReset(user)
