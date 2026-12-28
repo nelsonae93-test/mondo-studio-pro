@@ -127,3 +127,7 @@ output{overflow-wrap:anywhere}
  .card strong svg{width:17px;flex:none}
  .card:hover{transform:none}
 }
+
+body:has(> main:not([hidden]) + .studio-footer){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
+main[hidden] + .studio-footer{display:none}
+.studio-footer{margin-top:auto;padding:0 20px 24px;text-align:center;text-wrap:balance;color:#686870;font-size:14px;line-height:1.5}
