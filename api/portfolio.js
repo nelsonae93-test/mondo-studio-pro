@@ -143,7 +143,7 @@ async function notifications(action,body,member,users,persist){
  const events=superAdmin?users.flatMap(u=>u.events||[]):member.events||[]
  if(superAdmin){
   for(const u of users)if(u.resetRequested&&!u.revoked&&Date.now()-u.resetRequested<86400000){
-   events.push({time:u.resetRequested,text:'Password reset requested for '+u.username+'. Verify their identity before using Create Users → Edit → Reset PIN.'})
+   events.push({time:u.resetRequested,resetUser:u.id,text:'Password reset requested for '+u.username+'.'})
   }
   const library=await load(index)
   if(library)events.push(...(JSON.parse(await new Response(library.stream).text()).events||[]))
@@ -241,7 +241,7 @@ export default async function handler(req,res){
       if(!user)users.push(entry)
      }
      if(action!=='users')await writeJSON(path,snapshot,users)
-     return res.json({assignable,users:users.map(({id,username,allowed,revoked,designation='Limited'})=>({id,username,allowed,revoked,designation}))})
+     return res.json({assignable,users:users.map(({id,username,allowed,revoked,designation='Limited',resetRequested})=>({id,username,allowed,revoked,designation,resetRequested}))})
     }
     if(action==='pin'){
      const {key,username}=req.body||{}

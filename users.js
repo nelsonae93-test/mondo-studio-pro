@@ -84,7 +84,8 @@ async function updateUsers(action,body={}){
   }
   accountForm.hidden=false
   editAccount()
-  if(action!=='users')accountStatus.textContent=action==='revokeUser'?'Access revoked.':'User saved.'
+  if(action==='users')return data.users
+  accountStatus.textContent=action==='revokeUser'?'Access revoked.':'User saved.'
  }catch(error){accountStatus.textContent=error.message}
  finally{busy=false;accountForm.inert=accountList.inert=false}
 }
@@ -111,7 +112,19 @@ async function openUsers(){
   setTimeout(()=>location.replace('/'),Math.max(0,session.remaining))
   for(const {name,svg} of studioApps(session.apps,session))appIcons.set(name,svg)
   document.querySelector('.user-columns').hidden=false
-  await updateUsers('users')
+  const users=await updateUsers('users')
+  const request=new URLSearchParams(location.hash.slice(1))
+  if(users&&request.has('reset')){
+   history.replaceState(null,'',location.pathname)
+   const user=users.find(u=>u.id===request.get('reset'))
+   if(!user||user.revoked||user.resetRequested!==Number(request.get('time'))||Date.now()-user.resetRequested>=86400000){
+    accountStatus.textContent='This password reset request is no longer active.'
+    return
+   }
+   editAccount(user)
+   configurePin(true)
+   pinInput.focus()
+  }
  }catch(error){accountStatus.textContent=error.message}
 }
 openUsers()

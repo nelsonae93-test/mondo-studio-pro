@@ -198,7 +198,12 @@ function startInbox(session){
    }
    add(list,'h3','Recent activity')
    if(!data.events.length)add(list,'p','No activity yet.')
-   for(const e of data.events)row(e.text,e.time)
+   for(const e of data.events){
+    const item=row(e.text,e.time)
+    if(e.resetUser&&session.role==='admin'){
+     accountButton(item,'Reset Password',()=>location.assign('/users.html#'+new URLSearchParams({reset:e.resetUser,time:e.time})))
+    }
+   }
   }catch(error){if(request===latest)status.textContent=error.message}
   finally{if(request===latest)list.inert=false}
  }
