@@ -296,7 +296,7 @@ function setupDotGrid(canvas){
  }
  function clear(){pointer=null;schedule()}
  window.addEventListener('pointermove',e=>{
-  if(home.hidden||!motion.matches||e.pointerType!=='mouse')return
+  if(!motion.matches||e.pointerType!=='mouse')return
   const next={x:e.clientX,y:e.clientY}
   if(!pointer)tail.forEach(bead=>Object.assign(bead,next))
   pointer=next

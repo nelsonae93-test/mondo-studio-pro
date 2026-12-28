@@ -133,4 +133,3 @@ main[hidden] + .studio-footer{display:none}
 .studio-footer{margin-top:auto;padding:0 20px 24px;text-align:center;text-wrap:balance;color:#686870;font-size:14px;line-height:1.5}
 
 #ambientGrid{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
-#ambientGrid:has(+ main[hidden]){display:none}
