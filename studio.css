@@ -136,3 +136,5 @@ body:has(> #gate:not([hidden])){display:grid;min-height:100vh;min-height:100dvh;
 .studio-footer span{color:#603aea;font-weight:500}
 #gate[hidden] + #ambientGrid{display:none}
 main>p,#accountStatus{overflow-wrap:anywhere}
+#installStudio{display:block;margin:0 auto 12px;padding:10px 18px;background:#efeafe;color:#5034ad;border-radius:10px;font-weight:550}
+#installStudio:hover{background:#e4dcff}

@@ -3,6 +3,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Mondo Studio Pro</title>
+<link rel="manifest" href="/studio.webmanifest">
+<link rel="apple-touch-icon" href="/studio-192.png">
+<meta name="theme-color" content="#f8f8f6">
 <link rel="icon" type="image/svg+xml" sizes="any" href="/monogram.svg?v=bbb90e2">
 <link rel="stylesheet" href="studio.css">
 <form id="gate" hidden>
@@ -38,7 +41,7 @@
 <div id="grid"></div>
 <p id="empty" hidden>No matching apps. Try another search.</p>
 </main>
-<footer class="studio-footer">Mondo Studio Pro is a property of <span>Mondo Media Production LLC.</span></footer>
+<footer class="studio-footer"><button id="installStudio" type="button" hidden>Install App</button>Mondo Studio Pro is a property of <span>Mondo Media Production LLC.</span></footer>
 <dialog aria-labelledby="title"><form method="dialog"><button aria-label="Close">×</button></form><h2 id="title"></h2><div id="tool"></div></dialog>
 <dialog id="inbox" aria-labelledby="inboxTitle">
 <form method="dialog"><button aria-label="Close">×</button></form>
@@ -46,6 +49,7 @@
 <p role="status" id="inboxStatus"></p>
 <div id="inboxBody"></div>
 </dialog>
+<script src="/install.js"></script>
 <script src="apps.js"></script>
 <script src="session.js"></script>
 <script src="studio.js"></script>
