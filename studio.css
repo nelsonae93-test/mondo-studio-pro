@@ -165,3 +165,6 @@ main>p,#accountStatus{overflow-wrap:anywhere}
 #resetSection{margin-top:16px;border-top:1px solid #eee;font-size:14px;color:#686870}
 #profileName #profileReset{background:transparent;color:#5635cc;padding:4px 0}
 #profileName #profileReset:disabled{color:#686870}
+.wordmark{display:inline-flex;align-items:flex-start;white-space:nowrap;gap:.12em}
+.pro-badge{font-size:max(12px,.3em);font-weight:600;letter-spacing:-.02em;line-height:1;padding:.2em .53em;border-radius:999px;background:#603bef;color:white}
+@media(max-width:360px){main h1:has(.wordmark){font-size:9.5vw}}
