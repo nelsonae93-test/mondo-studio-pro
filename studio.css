@@ -39,7 +39,7 @@ output{overflow-wrap:anywhere}
 @media(max-width:640px){#grid{grid-template-columns:1fr}input[type=search]{width:32vw}h2{font-size:21px}.art{height:155px}section{margin-top:34px}label{padding:10px}}
 .art svg{width:130px;max-height:140px}
 [hidden]{display:none!important}
-#gate{float:none;margin:clamp(36px,14vh,160px) auto;width:min(430px,92%);padding:clamp(22px,4vw,40px);text-align:center;border-radius:24px;background:white;box-shadow:0 12px 50px #261b3d09;border:1px solid #e8e6ee}
+#gate{float:none;margin:24px auto;width:min(430px,92%);padding:clamp(22px,4vw,40px);text-align:center;border-radius:24px;background:white;box-shadow:0 12px 50px #261b3d09;border:1px solid #e8e6ee}
 #gate h1{font-size:38px;justify-content:center;margin-top:16px}
 #gate h1{margin-bottom:28px}
 #gate label{display:block;padding:0;border:none;text-align:left;color:inherit;font-weight:500}
@@ -129,7 +129,10 @@ output{overflow-wrap:anywhere}
 }
 
 body:has(> main:not([hidden]) + .studio-footer){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh}
-main[hidden] + .studio-footer{display:none}
 .studio-footer{margin-top:auto;padding:0 20px 24px;text-align:center;text-wrap:balance;color:#686870;font-size:14px;line-height:1.5}
 
 #ambientGrid{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+body:has(> #gate:not([hidden])){display:grid;min-height:100vh;min-height:100dvh;grid-template-rows:1fr auto 1fr;grid-template-columns:minmax(0,1fr)}
+#gate{grid-row:2}
+.studio-footer{grid-row:3}
+.studio-footer img{vertical-align:middle;margin-right:4px}
