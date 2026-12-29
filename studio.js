@@ -550,8 +550,8 @@ function setupQuickNote(data){
     if(!swiped&&Math.abs(dx)<6)return
     swiped=true
     wrap.classList.add('dragging')
-    const offset=wrap.classList.contains('slid')?-action.offsetWidth:0
-    wrap.style.setProperty('--slide',Math.max(-action.offsetWidth,Math.min(0,offset+dx))+'px')
+    const offset=wrap.classList.contains('slid')?-action.offsetWidth - 8:0
+    wrap.style.setProperty('--slide',Math.max(-action.offsetWidth - 8,Math.min(0,offset+dx))+'px')
    }
    row.onpointerup=e=>{
     if(!row.hasPointerCapture(e.pointerId))return

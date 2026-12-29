@@ -246,9 +246,9 @@ input[type=search]{background:transparent}
 .noteRow{position:relative;display:flex;overflow:hidden;border-radius:10px}
 #entries .noteRow button:first-child{touch-action:pan-y;min-width:0;flex:1;transition:transform .18s;text-align:left;user-select:none}
 #entries .noteAction{width:88px;text-align:center;background:#ffe4e7;color:#a61935}
-#entries .noteRow:not(.restore) .noteAction{position:absolute;right:0;inset-block:0;width:64px;display:grid;place-items:center;background:#d12643;color:white;transform:translateX(calc(100% + var(--slide,0px)));transition:transform .18s}
+#entries .noteRow:not(.restore) .noteAction{position:absolute;right:0;inset-block:0;width:64px;display:grid;place-items:center;background:#d12643;color:white;transform:translateX(calc(100% + 8px + var(--slide,0px)));transition:transform .18s}
 #entries .noteRow{overflow:clip}
-#entries .slid{--slide:-64px}
+#entries .slid{--slide:-72px}
 #entries .noteRow button:first-child{transform:translateX(var(--slide,0px))}
 #entries .noteRow.dragging button{transition:none}
 @media(prefers-reduced-motion:reduce){#entries .noteRow button{transition:none!important}}
