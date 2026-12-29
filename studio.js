@@ -530,20 +530,45 @@ function setupQuickNote(data){
   action.textContent=note.deleted?'Restore':'Delete'
   wrap.append(action)
   if(!note.deleted){
-   const reveal=document.createElement('button')
-   reveal.className='reveal'
-   reveal.textContent='•••'
-   reveal.setAttribute('aria-label','Show delete action')
-   reveal.onclick=()=>wrap.classList.toggle('slid')
-   wrap.append(reveal)
-   row.onpointerdown=e=>{start=e.clientX;swiped=false;row.setPointerCapture(e.pointerId)}
+   action.setAttribute('aria-label','Delete note')
+   action.title='Delete note'
+   action.innerHTML='<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg>'
+   function reveal(open){
+    if(open)entries.querySelectorAll('.slid').forEach(el=>el.classList.remove('slid'))
+    wrap.classList.toggle('slid',open)
+   }
+   action.onfocus=()=>reveal(true)
+   row.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0)return
+    start=e.clientX
+    swiped=false
+    row.setPointerCapture(e.pointerId)
+   }
+   row.onpointermove=e=>{
+    if(!row.hasPointerCapture(e.pointerId))return
+    const dx=e.clientX-start
+    if(!swiped&&Math.abs(dx)<6)return
+    swiped=true
+    wrap.classList.add('dragging')
+    const offset=wrap.classList.contains('slid')?-action.offsetWidth:0
+    wrap.style.setProperty('--slide',Math.max(-action.offsetWidth,Math.min(0,offset+dx))+'px')
+   }
    row.onpointerup=e=>{
-    if(Math.abs(e.clientX-start)>28){
+    if(!row.hasPointerCapture(e.pointerId))return
+    if(Math.abs(e.clientX-start)>24){
      swiped=true
-     wrap.classList.toggle('slid',e.clientX<start)
+     reveal(e.clientX<start)
     }
    }
-   row.onkeydown=()=>{swiped=false}
+   row.onlostpointercapture=()=>{
+    wrap.classList.remove('dragging')
+    wrap.style.removeProperty('--slide')
+   }
+   row.onkeydown=e=>{
+    swiped=false
+    if(e.key==='ArrowLeft'||e.key==='Delete'){reveal(true);action.focus()}
+    if(e.key==='ArrowRight')reveal(false)
+   }
   }else wrap.classList.add('restore')
   action.onclick=async()=>{
    if(!note.deleted&&!confirm(note.local?'Move this local draft to Studio trash? It will be uploaded and visible to the super admin for recovery.':'Move this note to Deleted? A super admin can restore it.'))return

@@ -246,11 +246,12 @@ input[type=search]{background:transparent}
 .noteRow{position:relative;display:flex;overflow:hidden;border-radius:10px}
 #entries .noteRow button:first-child{touch-action:pan-y;min-width:0;flex:1;transition:transform .18s;text-align:left;user-select:none}
 #entries .noteAction{width:88px;text-align:center;background:#ffe4e7;color:#a61935}
-#entries .noteRow:not(.restore) .noteAction{position:absolute;right:0;inset-block:0;visibility:hidden}
-#entries .noteRow.slid .noteAction{visibility:visible}
-#entries .slid button:first-child{transform:translateX(-44px)}
-#entries .slid .reveal{visibility:hidden}
-#entries .reveal{width:44px;text-align:center;padding:0;color:inherit}
+#entries .noteRow:not(.restore) .noteAction{position:absolute;right:0;inset-block:0;width:64px;display:grid;place-items:center;background:#d12643;color:white;transform:translateX(calc(100% + var(--slide,0px)));transition:transform .18s}
+#entries .noteRow{overflow:clip}
+#entries .slid{--slide:-64px}
+#entries .noteRow button:first-child{transform:translateX(var(--slide,0px))}
+#entries .noteRow.dragging button{transition:none}
+@media(prefers-reduced-motion:reduce){#entries .noteRow button{transition:none!important}}
 #entries .restore .noteAction{background:#eee8ff;color:#5034ad}
 #entries button:focus-visible{outline:2px solid #9378ff;outline-offset:-3px}
 #history{max-height:80dvh;overflow-wrap:anywhere}
