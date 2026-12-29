@@ -474,6 +474,27 @@ function setupQuickNote(data){
   if(!response.ok)throw Error(result.error||'Unable to load notes.')
   return result
  }
+ const notebook=document.querySelector('#notebook')
+ let countRequest=0
+ function displayCount(notes){
+  countRequest++
+  const count=notes.filter(note=>!note.deleted).length
+  notebook.dataset.count=count
+  notebook.setAttribute('aria-label','Saved notes ('+count+')')
+ }
+ async function refreshCount(){
+  const request=++countRequest
+  try{
+   const result=await api('notebook',{})
+   if(request===countRequest)displayCount(result.notes)
+  }catch{
+   if(request===countRequest){
+    delete notebook.dataset.count
+    notebook.setAttribute('aria-label','Saved notes')
+   }
+  }
+ }
+ refreshCount()
  function openNote(note={},readonly=false){
   list.close()
   current=note
@@ -503,6 +524,7 @@ function setupQuickNote(data){
   try{
    await api('saveNote',{id:current.id,version:current.version,text:field.value})
    try{localStorage.removeItem(localKey)}catch{}
+   refreshCount()
    dialog.close()
   }catch(e){status.textContent=e.message}
   finally{dialog.inert=false}
@@ -595,6 +617,7 @@ function setupQuickNote(data){
    selfId=result.self
    owner=owner||result.self
    const mine=owner===result.self
+   if(mine)displayCount(result.notes)
    picker.hidden=!result.owners.length
    picker.replaceChildren(...result.owners.map(u=>new Option(u.label,u.id,false,u.id===owner)))
    deleted.parentElement.hidden=data.role!=='admin'

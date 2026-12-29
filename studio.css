@@ -184,8 +184,8 @@ main>p,#accountStatus{overflow-wrap:anywhere}
  #studioActions #bell span{top:auto;right:10px}
 }
 
-#nightMode{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#ebeaf5;color:#42406c}
-#nightMode:hover{background:#dfdcf5}
+#nightMode{display:grid;place-items:center;width:48px;height:48px;border-radius:12px;background:#ffdf71;color:#654400}
+#nightMode:hover{filter:brightness(.94)}
 @media(max-width:1040px){#studioActions{max-height:calc(100dvh - var(--studio-height,110px) - 8px);overflow-y:auto}}
 .night{color-scheme:dark;background:#14141c}
 .night body,.night .studio-header{background:#14141c;color:#f6f5ff}
@@ -240,7 +240,7 @@ input[type=search]{background:transparent}
 #entries button{text-align:left;overflow-wrap:anywhere;padding:14px}
 #entries button:hover{outline:2px solid #9378ff}
 #entries time{display:block;font-size:13px;margin-top:6px;opacity:.75}
-#notebook,.night #notebook{background:#ffdf71;color:#654400}
+
 #notesList select,#notesList label{width:100%;margin-top:12px;padding:9px;border-radius:10px;border:1px solid #9996}
 #notesList [role=status]{margin-top:10px;font-size:14px}
 .noteRow{position:relative;display:flex;overflow:hidden;border-radius:10px}
@@ -258,3 +258,12 @@ input[type=search]{background:transparent}
 #history article{padding:12px 0;border-top:1px solid #8884}
 #history time{display:block;font-size:13px;color:#706e7e;margin-top:5px}
 #accountList button.historyButton{color:#5034ad;background:#efeafe}
+
+#notebook{position:relative}
+#notebook[data-count]::after{
+ content:attr(data-count);position:absolute;top:-7px;right:-7px;
+ display:grid;place-items:center;min-width:22px;aspect-ratio:1;
+ padding:0 3px;box-sizing:border-box;border-radius:50%;
+ background:#603bef;color:white;font-size:11px;font-weight:600;line-height:1;
+ pointer-events:none
+}
