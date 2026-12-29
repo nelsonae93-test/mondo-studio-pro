@@ -571,7 +571,7 @@ function setupQuickNote(data){
    }
   }else wrap.classList.add('restore')
   action.onclick=async()=>{
-   if(!note.deleted&&!confirm(note.local?'Move this local draft to Studio trash? It will be uploaded and visible to the super admin for recovery.':'Move this note to Deleted? A super admin can restore it.'))return
+   if(!note.deleted&&!confirm(note.local?'Move this local draft to Studio trash? It will be uploaded and visible to the super admin for recovery.':'Move this note to Deleted?'))return
    action.disabled=true
    try{
     if(note.local){
